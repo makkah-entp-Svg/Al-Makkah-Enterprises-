@@ -1025,7 +1025,7 @@ $('e-rcvCnic').addEventListener('input',()=>{ const d=digitsOf($('e-rcvCnic').va
 function lock(){ const ro=!!editE&&!admin; for(const el of $('entryForm').querySelectorAll('input,select')) el.disabled=ro; $('entrySave').hidden=ro; $('payForm').hidden=!admin; $('addSvc').hidden=ro; for(const b of $('moreSvc').querySelectorAll('button')) b.hidden=ro; $('refundForm').hidden=$('refHead').hidden=admin;
   const st=$('e-status').value, hand=st==='Completed'||st==='Delivered'; $('handover').hidden=!hand;
   for(const k of ['rcvName','rcvCnic','rcvMobile']){ const el=$('e-'+k); el.disabled=ro||!hand; el.required=st==='Delivered'; }
-  const old=entries.find(x=>x.id===editE); for(const k of ['courierName','courierId']) $('e-'+k).required=!editE||!!old?.[k]; syncAuth(); }
+  const old=entries.find(x=>x.id===editE); for(const k of ['courierName','courierId']) $('e-'+k).required=false; syncAuth(); }
 function calc(){ const t=Object.values(BILLID).reduce((a,id)=>a+num($(id).value),0); const d=num($('e-discount').value), net=t-d; $('e-total').value=net; $('e-discPct').value=pct(d,t); $('e-otherLabel').required=num($('e-otherFee').value)>0;
   const f=num($('e-fee').value),e=entries.find(x=>x.id===editE),r=editE?(e?got(e):0):num($('e-received').value); $('calc').textContent=`Profit ${rs(net-f)} · Balance due ${rs(net-r)}`; }
 var mgrName='', payNum='+92-343-8876768'; const payLine=()=>payNum?'Send your fee / payments on this mobile number: '+payNum+' (Easy Paisa / Jazz Cash)':'';
@@ -1113,7 +1113,7 @@ $('entryForm').onsubmit=async ev=>{ ev.preventDefault(); fmtFields();
   if(!o.authority) return toast('Select or enter the board, university or office.');
   if(o.moreServices.some(x=>!x.authority)) return toast('Select or enter the board, university or office for each added service.');
   if($('e-courierName').value==='Others'&&!o.courierName) return toast('Enter the courier name.');
-  if((!editE||old.courierName||old.courierId)&&(!o.courierName||!o.courierId)) return toast('Enter the courier company and tracking ID.');
+  if(o.courierFee>0&&(!editE||num(old.courierFee)===0||old.courierName||old.courierId)&&(!o.courierName||!o.courierId)) return toast('Courier charges are entered, so enter the courier company and tracking ID.');
   if($('e-payThrough').value==='Others'&&!o.payThrough) return toast('Enter the payment method.');
   const rec=editE?paid(old):num($('e-received').value);
   if(rec>o.total) return toast('Received amount is more than total charges. Please correct it.');
