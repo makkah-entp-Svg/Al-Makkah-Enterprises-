@@ -1473,7 +1473,7 @@ try{ const c=JSON.parse(localStorage.getItem('am-sb')||'{}'); SB.url=PRESET.url|
 const sbHead=(extra={})=>({apikey:SB.key,Authorization:'Bearer '+(SB.tok||SB.key),'Content-Type':'application/json',...extra});
 async function sbAuth(grant,body){ const r=await fetch(SB.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.error_description||j.msg||'Login failed'),{status:r.status});
-  SB.tok=j.access_token; SB.ref=j.refresh_token; SB.exp=Date.now()+(j.expires_in||3600)*1000; SB.role=j.user?.app_metadata?.role||''; SB.email=j.user?.email||SB.email||''; return j; }
+  SB.tok=j.access_token; SB.ref=j.refresh_token; SB.exp=Date.now()+(j.expires_in||3600)*1000; SB.role=j.user?.app_metadata?.role||''; SB.email=j.user?.email||SB.email||''; try{ if(SB.ref) localStorage.setItem('am-rt',SB.ref); }catch{} return j; }
 async function sbFresh(){ if(SB.tok&&Date.now()>SB.exp-60000){ try{ await sbAuth('refresh_token',{refresh_token:SB.ref}); }catch{ forceOut('Your session ended. Log in again.'); throw new Error('session'); } } }
 function forceOut(m){ if(role){ logout(); } toast(m); }
 async function sbReq(method,path,body,extra){ await sbFresh();
@@ -1503,9 +1503,12 @@ function sbDb(){
   return {doc:ref,collection,bulk:commit,load,clear:()=>{ mem.clear(); sig=''; fire(); }};
 }
 const sbLoad=()=>db.load();
-function sbOut(){ clearInterval(SB.timer); const t=SB.tok; SB.tok=SB.ref=''; SB.role=''; SB.exp=0;
+function sbOut(){ try{ localStorage.removeItem('am-rt'); }catch{} clearInterval(SB.timer); const t=SB.tok; SB.tok=SB.ref=''; SB.role=''; SB.exp=0;
   if(t) fetch(SB.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t}}).catch(()=>{});
   db.clear(); }
+async function enterApp(restore){ if(SB.role!=='admin'&&SB.role!=='manager'){ sbOut(); return false; }
+  await sbLoad(); role=SB.role; loginName=SB.email||''; lastUse=Date.now(); applyRole(); resetEntry(); resetExp(); resetStock(); render(); if(!restore) go('today');
+  clearInterval(SB.timer); SB.timer=setInterval(()=>{ if(role&&!document.hidden) sbLoad().catch(()=>{}); },10000); return true; }
 (async()=>{
   dl=saveFile; owner=false; role=null; db=sbDb(); $('status').hidden=false;
   $('setupForm').innerHTML='<label>Project URL<input id="s-url" type="url" placeholder="https://xxxx.supabase.co" required></label><label>Anon public key<input id="s-key" autocomplete="off" required></label><button>Connect</button>';
@@ -1516,15 +1519,15 @@ function sbOut(){ clearInterval(SB.timer); const t=SB.tok; SB.tok=SB.ref=''; SB.
     SB.url=u; SB.key=k; try{ localStorage.setItem('am-sb',JSON.stringify({url:u,key:k})); }catch{} showLock(); };
   $('loginForm').onsubmit=async ev=>{ ev.preventDefault(); $('l-go').disabled=true;
     try{ await sbAuth('password',{email:$('s-email').value.trim(),password:$('s-pass').value}); $('s-pass').value='';
-      if(SB.role!=='admin'&&SB.role!=='manager'){ sbOut(); return toast('This account has no role yet. Ask the owner to make it admin or manager.'); }
-      await sbLoad(); role=SB.role; loginName=SB.email||''; lastUse=Date.now(); applyRole(); resetEntry(); resetExp(); resetStock(); render(); go('today');
-      SB.timer=setInterval(()=>{ if(role&&!document.hidden) sbLoad().catch(()=>{}); },10000); }
+      if(!await enterApp()) return toast('This account has no role yet. Ask the owner to make it admin or manager.'); }
     catch(e){ if(e.message!=='session') toast(e.status===400||e.status===401?'Wrong email or password.':'Could not log in. Check the internet and try again.'); }
     finally{ $('l-go').disabled=false; } };
   addEventListener('focus',()=>{ if(role) sbLoad().catch(()=>{}); });
   applyRole(); lock(); render(); showLock();
   db.doc('config/backup').onSnapshot(x=>{ lastBackup=x.exists?String(x.data().date):''; if(!isDate(lastBackup)) lastBackup=''; remindBackup(); });
   watch('entries',v=>entries=v); watch('expenses',v=>expenses=v); watch('stock',v=>stock=v); watch('refunds',v=>refundReqs=v);
+  try{ const rt=localStorage.getItem('am-rt'); if(rt){ SB.ref=rt; await sbAuth('refresh_token',{refresh_token:rt}); await enterApp(true); } }
+  catch(e){ if(e&&(e.status===400||e.status===401||e.status===403)){ try{ localStorage.removeItem('am-rt'); }catch{} } }
 })();
 })();
 </script>
