@@ -936,6 +936,7 @@ $('moreSvc').addEventListener('change',ev=>{ const d=ev.target.closest('.svcrow'
   if(ev.target.classList.contains('x-auth')){ d.querySelector('.x-name').value=''; d.querySelector('.x-class').value=''; }
   rowSync(d); });
 $('moreSvc').addEventListener('input',()=>calc());
+$('moreSvc').addEventListener('input',ev=>{ const el=ev.target; if(!el.classList.contains('x-name')) return; const v=el.value, n=v.replace(/(^|[\s\-.\/(])([a-z\u00e0-\u024f])/g,(m,p,c)=>p+c.toUpperCase()); if(n!==v){ const q=el.selectionStart; el.value=n; try{ el.setSelectionRange(q,q); }catch(_){} } });
 $('moreSvc').addEventListener('click',ev=>{ const b=ev.target.closest('.x-rm'); if(b) b.closest('.svcrow').remove(); });
 const receiptNo=v=>num((String(v).match(/(\d+)$/)||[])[1]);
 let lastNo=null; /* highest number ever issued, so deleted numbers are not reused */
@@ -1459,7 +1460,7 @@ suggest('s-party',()=>{ const sell=$('s-type').value==='sell', seen=new Set(), o
   return out; });
 /* names: first letter of every word is capital while typing */
 const capName=v=>v.replace(/(^|[\s\-.\/(])([a-z\u00e0-\u024f])/g,(m,p,c)=>p+c.toUpperCase());
-for(const id of ['e-name','e-refName','e-rcvName','e-courierNameOther','e-authName','s-party','m-name','m-father']){ const el=$(id); if(!el) continue;
+for(const id of ['e-name','e-refName','e-rcvName','e-courierNameOther','e-authName','s-party','s-item','x-other','m-name','m-father']){ const el=$(id); if(!el) continue;
   el.addEventListener('input',()=>{ const v=el.value, n=capName(v); if(n!==v){ const p=el.selectionStart; el.value=n; try{ el.setSelectionRange(p,p); }catch(_){} } }); }
 for(const id of ['e-payTrx','e-courierId','x-trx','rf-trx']){ const el=$(id); if(!el) continue; el.setAttribute('autocapitalize','characters');
   el.addEventListener('input',()=>{ const v=el.value, n=v.toUpperCase(); if(n!==v){ const p=el.selectionStart; el.value=n; try{ el.setSelectionRange(p,p); }catch(_){} } }); }
