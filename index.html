@@ -160,7 +160,7 @@ input[readonly]{background:var(--line);cursor:default}
     <label id="e-authNameWrap" hidden><span id="e-authNameLabel">Name</span><input id="e-authName"></label>
     <label id="e-classWrap" hidden>Class<select id="e-classLevel"><option value="">Select class</option><option>5th</option><option>6th</option><option>7th</option><option>8th</option><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>13th</option><option>14th</option><option>15th</option><option>16th</option></select></label>
     <div class="wide" id="moreSvc" style="display:grid;gap:10px"></div>
-    <div class="wide"><button type="button" class="alt" id="addSvc">+ Add another service</button></div>
+    <div class="wide"><button type="button" class="alt" id="addSvc">+ Add another service</button><p class="mute" style="margin:6px 0 0">Every added service has its own official fee and service charge. They are all added into this one bill. The fee boxes in the Bill section below belong to the first service.</p></div>
     <label class="wide">Details (class, programme, documents)<input id="e-details"></label>
     </fieldset>
     <fieldset class="wide sec c-bill"><legend>Bill details</legend>
@@ -917,15 +917,16 @@ function rowSync(d){ const v=d.querySelector('.x-service').value, sel=d.querySel
   d.querySelector('.x-classL').hidden=!(v==='Admission'&&sel); }
 function rowGet(d){ const v=d.querySelector('.x-service').value, sel=d.querySelector('.x-auth').value, name=d.querySelector('.x-name').value.trim().replace(/\s+/g,' ');
   const authority=!AUTH[v].length?name:!NAMED.includes(sel)?sel:!name?'':sel==='Others'?name:sel+': '+name;
-  return {service:v,authority,classLevel:d.querySelector('.x-classL').hidden?'':d.querySelector('.x-class').value}; }
+  return {service:v,authority,classLevel:d.querySelector('.x-classL').hidden?'':d.querySelector('.x-class').value,fee:num(d.querySelector('.x-fee').value),svcFee:num(d.querySelector('.x-svc').value)}; }
+const xsum=(list,k)=>list.reduce((a,m)=>a+num(m[k]),0);
 function addRow(o){ const d=document.createElement('div'); d.className='svcrow';
-  d.innerHTML=`<label>Service<select class="x-service">${SVC_NAMES.map(n=>`<option>${n}</option>`).join('')}</select></label><label class="x-authL"><span></span><select class="x-auth"></select></label><label class="x-nameL"><span>Name</span><input class="x-name" autocapitalize="words"></label><label class="x-classL">Class<select class="x-class">${CLASS_OPTS}</select></label><button type="button" class="alt x-rm">Remove</button>`;
+  d.innerHTML=`<label>Service<select class="x-service">${SVC_NAMES.map(n=>`<option>${n}</option>`).join('')}</select></label><label class="x-authL"><span></span><select class="x-auth"></select></label><label class="x-nameL"><span>Name</span><input class="x-name" autocapitalize="words"></label><label class="x-classL">Class<select class="x-class">${CLASS_OPTS}</select></label><label>Official fee (Rs)<input type="number" min="0" step="1" class="x-fee" value="0"></label><label>Service charge (Rs)<input type="number" min="0" step="1" class="x-svc" value="0"></label><button type="button" class="alt x-rm">Remove</button>`;
   $('moreSvc').appendChild(d);
   const sv=d.querySelector('.x-service'); if(o&&SVC_NAMES.includes(o.service)) sv.value=o.service; rowFill(d);
   if(o){ const list=AUTH[sv.value], a=o.authority||''; let sel='', name='';
     const pre=list.find(x=>NAMED.includes(x)&&a.startsWith(x+': '));
     if(!list.length) name=a; else if(pre){ sel=pre; name=a.slice(pre.length+2); } else if(list.includes(a)) sel=a; else if(a){ sel='Others'; name=a; }
-    d.querySelector('.x-auth').value=sel; d.querySelector('.x-name').value=name; d.querySelector('.x-class').value=o.classLevel||''; }
+    d.querySelector('.x-auth').value=sel; d.querySelector('.x-name').value=name; d.querySelector('.x-class').value=o.classLevel||''; d.querySelector('.x-fee').value=num(o.fee); d.querySelector('.x-svc').value=num(o.svcFee); }
   rowSync(d); return d; }
 function setExtras(list){ $('moreSvc').innerHTML=''; (list||[]).forEach(addRow); }
 function getExtras(){ return [...$('moreSvc').children].map(rowGet); }
@@ -934,6 +935,7 @@ $('moreSvc').addEventListener('change',ev=>{ const d=ev.target.closest('.svcrow'
   if(ev.target.classList.contains('x-service')){ rowFill(d); d.querySelector('.x-name').value=''; d.querySelector('.x-class').value=''; }
   if(ev.target.classList.contains('x-auth')){ d.querySelector('.x-name').value=''; d.querySelector('.x-class').value=''; }
   rowSync(d); });
+$('moreSvc').addEventListener('input',()=>calc());
 $('moreSvc').addEventListener('click',ev=>{ const b=ev.target.closest('.x-rm'); if(b) b.closest('.svcrow').remove(); });
 const receiptNo=v=>num((String(v).match(/(\d+)$/)||[])[1]);
 let lastNo=null; /* highest number ever issued, so deleted numbers are not reused */
@@ -1026,14 +1028,14 @@ function lock(){ const ro=!!editE&&!admin; for(const el of $('entryForm').queryS
   const st=$('e-status').value, hand=st==='Completed'||st==='Delivered'; $('handover').hidden=!hand;
   for(const k of ['rcvName','rcvCnic','rcvMobile']){ const el=$('e-'+k); el.disabled=ro||!hand; el.required=st==='Delivered'; }
   const old=entries.find(x=>x.id===editE); for(const k of ['courierName','courierId']) $('e-'+k).required=false; syncAuth(); }
-function calc(){ const t=Object.values(BILLID).reduce((a,id)=>a+num($(id).value),0); const d=num($('e-discount').value), net=t-d; $('e-total').value=net; $('e-discPct').value=pct(d,t); $('e-otherLabel').required=num($('e-otherFee').value)>0;
-  const f=num($('e-fee').value),e=entries.find(x=>x.id===editE),r=editE?(e?got(e):0):num($('e-received').value); $('calc').textContent=`Profit ${rs(net-f)} · Balance due ${rs(net-r)}`; }
+function calc(){ const ex=getExtras(), exFee=xsum(ex,'fee'), exSvc=xsum(ex,'svcFee'); const t=Object.values(BILLID).reduce((a,id)=>a+num($(id).value),0)+exFee+exSvc; const d=num($('e-discount').value), net=t-d; $('e-total').value=net; $('e-discPct').value=pct(d,t); $('e-otherLabel').required=num($('e-otherFee').value)>0;
+  const f=num($('e-fee').value)+exFee,e=entries.find(x=>x.id===editE),r=editE?(e?got(e):0):num($('e-received').value); $('calc').textContent=(ex.length?`Official fees ${rs(f)} · Service charges ${rs(num($('e-svcFee').value)+exSvc)} · `:'')+`Profit ${rs(net-f)} · Balance due ${rs(net-r)}`; }
 var mgrName='', payNum='+92-343-8876768'; const payLine=()=>payNum?'Send your fee / payments on this mobile number: '+payNum+' (Easy Paisa / Jazz Cash)':'';
 const issuerName=()=>admin?'Admin':(mgrName||'Manager');
 function resetEntry(){ editE=null; autofilled={}; lookup={by:null,client:null}; $('entryForm').reset(); $('history').hidden=true; otherBox('e-courierName'); otherBox('e-payThrough'); $('e-date').value=today(); $('e-payDate').value=today(); payMob(); $('e-issuedBy').value=issuerName(); $('e-receipt').value=nextReceipt(); $('p-date').value=today(); $('rf-date').value=today(); $('p-amt').value=''; $('entryTitle').textContent='New client entry'; $('entryCancel').textContent='Clear'; $('recSec').hidden=false; $('e-svcFee').min=0; fillAuth(); setExtras([]); calc(); payments(); lock(); }
 function openEntry(id){ const e=entries.find(x=>x.id===id); if(!e)return; resetEntry(); editE=id;
   for(const k of ['date','receipt','name','mobile','refName','refContact','cnic','email','rcvName','rcvCnic','rcvMobile','courierName','courierId','psid','challan','payDate','payTrx','payThrough','payMobile','issuedBy','service','details','otherLabel','status','delivery']) $('e-'+k).value=e[k]??'';
-  const b=billOf(e); for(const [k] of BILL) $(BILLID[k]).value=num(b[k]); $('e-discount').value=num(e.discount); $('e-svcFee').min=Math.min(0,num(b.serviceCharge));
+  const b=billOf(e); for(const [k] of BILL) $(BILLID[k]).value=num(b[k]); $('e-fee').value=num(b.fee)-xsum(e.moreServices||[],'fee'); $('e-svcFee').value=num(b.serviceCharge)-xsum(e.moreServices||[],'svcFee'); $('e-discount').value=num(e.discount); $('e-svcFee').min=Math.min(0,num(b.serviceCharge));
   fillAuth();
   setCourier('e-courierName',e.courierName); setPayThrough(e.payThrough); setAuth(e.authority); $('e-classLevel').value=e.classLevel??''; setExtras(e.moreServices); fmtFields(); $('recSec').hidden=true; $('e-received').value=0; $('entryTitle').textContent='Entry '+e.receipt+' — '+e.name; $('entryCancel').textContent='Close'; calc(); payments(); lock(); lookup={by:e.cnic?'cnic':e.mobile?'mobile':null,client:null}; showHistory(); go('entry'); }
 function billText(e){ return ['Al-Makkah Enterprises','','Receipt: '+e.receipt+'   Date: '+nice(e.date),'Client: '+e.name,'Service: '+svcLine(e),'',...billLines(e).map(([l,v])=>l+': '+rs(v)),'Total: '+rs(netTotal(e)),'Received: '+rs(paid(e)),...(refunded(e)?['Refunded: '+rs(refunded(e))]:[]),'Balance: '+rs(due(e)),...(payLine()?['',payLine()]:[]),...(e.issuedBy?['','Bill issued by: '+e.issuedBy]:[]),'','Opposite GDC Dadyal, Mirpur AJK','Phone: +92-343-8876768','Email: makkah.entp@gmail.com'].join('\n'); }
@@ -1105,7 +1107,7 @@ $('e-authSel').addEventListener('change',()=>{ $('e-authName').value=''; $('e-cl
 $('entryCancel').onclick=()=>{ const was=editE; resetEntry(); if(was) go('records'); };
 $('entryForm').onsubmit=async ev=>{ ev.preventDefault(); fmtFields();
   const o={}; for(const k of ['date','receipt','name','mobile','refName','refContact','cnic','email','rcvName','rcvCnic','rcvMobile','courierName','courierId','psid','challan','payDate','payTrx','payThrough','payMobile','issuedBy','service','details','status','delivery']) o[k]=$('e-'+k).value.trim();
-  o.moreServices=getExtras(); o.authority=getAuth(); o.classLevel=$('e-classWrap').hidden?'':$('e-classLevel').value; o.courierName=getCourier('e-courierName'); o.payThrough=getCourier('e-payThrough'); if($('e-payMobileWrap').hidden) o.payMobile=''; calc(); o.total=num($('e-total').value); o.discount=num($('e-discount').value); for(const [k] of BILL) o[k]=num($(BILLID[k]).value); o.otherLabel=o.otherFee?$('e-otherLabel').value.trim():'';
+  o.moreServices=getExtras(); o.authority=getAuth(); o.classLevel=$('e-classWrap').hidden?'':$('e-classLevel').value; o.courierName=getCourier('e-courierName'); o.payThrough=getCourier('e-payThrough'); if($('e-payMobileWrap').hidden) o.payMobile=''; calc(); o.total=num($('e-total').value); o.discount=num($('e-discount').value); for(const [k] of BILL) o[k]=num($(BILLID[k]).value); o.fee+=xsum(o.moreServices,'fee'); o.serviceCharge+=xsum(o.moreServices,'svcFee'); o.otherLabel=o.otherFee?$('e-otherLabel').value.trim():'';
   const old=entries.find(x=>x.id===editE);
   if(editE&&!old) return toast('This entry was deleted. Close it and start again.');
   if(o.total<0) return toast('Discount is more than the bill.');
