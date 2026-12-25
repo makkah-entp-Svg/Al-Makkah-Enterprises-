@@ -56,7 +56,7 @@ fieldset.sec{border:2px solid var(--c);border-left-width:7px;background:color-mi
 .c-client{--c:#1f6fc4}.c-ref{--c:#7a4cc2}.c-service{--c:#c2560c}.c-bill{--c:#0e7c86}.c-status{--c:#5a6b7d}.c-rec{--c:#2e7d32}.c-pay{--c:#b8336a}.c-courier{--c:#8a5a3b}.c-hand{--c:#4553b8}
 button{font:600 14px var(--body);cursor:pointer;border-radius:6px;padding:9px 14px;border:1px solid var(--accent);background:var(--accent);color:var(--on)}
 button.alt{background:transparent;color:var(--accent)}
-button.refund{background:#c62828;color:#fff;border-color:#c62828;font-weight:700}button.req{background:#b26a00;color:#fff;border-color:#b26a00;font-weight:700}button.ok{background:#2e7d32;color:#fff;border-color:#2e7d32;font-weight:700}.svcrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;border:1px dashed var(--line);border-radius:10px;padding:10px;background:var(--panel)}.svcrow[hidden]{display:none}.rbadge{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:9px;background:#c62828;color:#fff;font-size:12px;line-height:18px;text-align:center}.rbadge:empty{display:none}
+button.refund{background:#c62828;color:#fff;border-color:#c62828;font-weight:700}button.req{background:#b26a00;color:#fff;border-color:#b26a00;font-weight:700}button.ok{background:#2e7d32;color:#fff;border-color:#2e7d32;font-weight:700}.svcrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;border:1px dashed var(--line);border-radius:10px;padding:10px;background:var(--panel)}.svcrow[hidden]{display:none}.rbadge{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:9px;background:#c62828;color:#fff;font-size:12px;line-height:18px;text-align:center}.rbadge:empty{display:none}.prio{display:inline-block;border-radius:99px;padding:0 9px;font-size:12px;font-weight:700;color:#fff}.prio.High{background:#c62828}.prio.Medium{background:#b26a00}.prio.Low{background:#5a6b7d}tr.overdue td{background:rgba(198,40,40,.08)}tr.tdone td{opacity:.6}
 .chk{display:flex;gap:8px;align-items:center}.chk input{width:auto;flex:none}
 button.del{background:transparent;color:var(--bad);border-color:var(--bad)}
 button.del.armed,tr button.del.armed,tr.pend button.del.armed,tr.done button.del.armed,.remind button.del.armed{background:#c62828!important;color:#fff!important;border-color:#c62828!important;font-weight:700}
@@ -124,7 +124,7 @@ input[readonly]{background:var(--line);cursor:default}
   </div>
 </div>
 <div class="wrap" id="app" hidden>
-<nav id="nav"><a href="#today">Today</a><a href="#entry">New entry</a><a href="#records">Records</a><a href="#expenses">Expenses</a><a href="#stock">Stock</a><a href="#refunds">Refunds<span class="rbadge" id="refBadge"></span></a><a href="#reports">Reports</a><a href="#manager" id="navMgr" hidden>Manager profile</a></nav>
+<nav id="nav"><a href="#today">Today</a><a href="#entry">New entry</a><a href="#records">Records</a><a href="#expenses">Expenses</a><a href="#stock">Stock</a><a href="#tasks">Tasks<span class="rbadge" id="taskBadge"></span></a><a href="#refunds">Refunds<span class="rbadge" id="refBadge"></span></a><a href="#reports">Reports</a><a href="#manager" id="navMgr" hidden>Manager profile</a></nav>
 <div id="status" class="note" role="status">Opening your records…</div>
 <a href="#today" id="remindBar" hidden></a>
 <main>
@@ -157,7 +157,7 @@ input[readonly]{background:var(--line);cursor:default}
     <fieldset class="wide sec c-service"><legend>Service</legend>
     <label>Service<select id="e-service"><option>Admission</option><option>Attestation</option><option>Embassy Attestation</option><option>Verification</option><option>Degree</option><option>Sanad</option><option>Other</option></select></label>
     <label id="e-authSelWrap"><span id="e-authSelLabel">Board / university</span><select id="e-authSel"></select></label>
-    <label id="e-authNameWrap" hidden><span id="e-authNameLabel">Name</span><select id="e-authPick" hidden></select><input id="e-authName" autocomplete="off" placeholder="Type the name"><datalist id="dl-board"><option value="Federal Board (FBISE) Islamabad"><option value="BISE Lahore"><option value="BISE Rawalpindi"><option value="BISE Gujranwala"><option value="BISE Faisalabad"><option value="BISE Multan"><option value="BISE Sargodha"><option value="BISE Sahiwal"><option value="BISE Bahawalpur"><option value="BISE D.G. Khan"><option value="BSEK Karachi (Secondary)"><option value="BIEK Karachi (Intermediate)"><option value="BISE Hyderabad"><option value="BISE Sukkur"><option value="BISE Larkana"><option value="BISE Mirpurkhas"><option value="BISE Peshawar"><option value="BISE Mardan"><option value="BISE Abbottabad"><option value="BISE Swat"><option value="BISE Kohat"><option value="BISE Bannu"><option value="BISE D.I. Khan"><option value="BISE Malakand"><option value="BISE Quetta (Balochistan)"><option value="BISE Gilgit-Baltistan"><option value="Aga Khan University Examination Board"><option value="Punjab Board of Technical Education"><option value="Sindh Board of Technical Education"><option value="KP Board of Technical Education"><option value="Cambridge International (CAIE)"><option value="Pearson Edexcel"><option value="Wifaq-ul-Madaris Al-Arabia"><option value="Tanzeem-ul-Madaris Ahl-e-Sunnat"><option value="Wifaq-ul-Madaris Al-Salafia"><option value="Rabita-ul-Madaris Al-Islamia"><option value="Wifaq-ul-Madaris Shia"></datalist><datalist id="dl-uni"><option value="University of Azad Jammu and Kashmir (UAJK) Muzaffarabad"><option value="Mirpur University of Science and Technology (MUST) Mirpur"><option value="University of Poonch Rawalakot"><option value="Women University of AJK Bagh"><option value="Mohi-ud-Din Islamic University Nerian Sharif"><option value="Allama Iqbal Open University (AIOU)"><option value="Virtual University of Pakistan"><option value="University of the Punjab"><option value="University of Karachi"><option value="University of Peshawar"><option value="University of Sindh"><option value="University of Balochistan"><option value="Quaid-i-Azam University"><option value="COMSATS University Islamabad"><option value="National University of Sciences and Technology (NUST)"><option value="FAST National University (NUCES)"><option value="Air University"><option value="Bahria University"><option value="Capital University of Science and Technology"><option value="International Islamic University Islamabad"><option value="Federal Urdu University"><option value="Government College University Lahore"><option value="Government College Women University Faisalabad"><option value="University of Engineering and Technology Lahore"><option value="NED University of Engineering and Technology"><option value="Mehran University of Engineering and Technology"><option value="UET Peshawar"><option value="Lahore University of Management Sciences (LUMS)"><option value="Institute of Business Administration (IBA) Karachi"><option value="Aga Khan University"><option value="Dow University of Health Sciences"><option value="King Edward Medical University"><option value="University of Health Sciences Lahore"><option value="University of Agriculture Faisalabad"><option value="Bahauddin Zakariya University Multan"><option value="Islamia University of Bahawalpur"><option value="University of Sargodha"><option value="University of Gujrat"><option value="University of Education Lahore"><option value="Lahore College for Women University"><option value="Fatima Jinnah Women University"><option value="University of Lahore"><option value="University of Central Punjab"><option value="Superior University"><option value="Riphah International University"><option value="Hamdard University"><option value="Iqra University"><option value="SZABIST"><option value="Preston University"><option value="Abdul Wali Khan University Mardan"><option value="University of Swat"><option value="Hazara University"><option value="Kohat University of Science and Technology"><option value="Gomal University"><option value="University of Malakand"><option value="Islamia College University Peshawar"><option value="University of Haripur"></datalist></label>
+    <label id="e-authNameWrap" hidden><span id="e-authNameLabel">Name</span><select id="e-authPick" hidden></select><input id="e-authName" autocomplete="off" placeholder="Type the name"><datalist id="dl-board"><option value="AJKBISE - AJK Board of Intermediate and Secondary Education Mirpur"><option value="AJK Elementary Board (Elementary Education Board AJK)"><option value="Federal Board (FBISE) Islamabad"><option value="BISE Lahore"><option value="BISE Rawalpindi"><option value="BISE Gujranwala"><option value="BISE Faisalabad"><option value="BISE Multan"><option value="BISE Sargodha"><option value="BISE Sahiwal"><option value="BISE Bahawalpur"><option value="BISE D.G. Khan"><option value="BSEK Karachi (Secondary)"><option value="BIEK Karachi (Intermediate)"><option value="BISE Hyderabad"><option value="BISE Sukkur"><option value="BISE Larkana"><option value="BISE Mirpurkhas"><option value="BISE Peshawar"><option value="BISE Mardan"><option value="BISE Abbottabad"><option value="BISE Swat"><option value="BISE Kohat"><option value="BISE Bannu"><option value="BISE D.I. Khan"><option value="BISE Malakand"><option value="BISE Quetta (Balochistan)"><option value="BISE Gilgit-Baltistan"><option value="Aga Khan University Examination Board"><option value="Punjab Board of Technical Education"><option value="Sindh Board of Technical Education"><option value="KP Board of Technical Education"><option value="Cambridge International (CAIE)"><option value="Pearson Edexcel"><option value="Wifaq-ul-Madaris Al-Arabia"><option value="Tanzeem-ul-Madaris Ahl-e-Sunnat"><option value="Wifaq-ul-Madaris Al-Salafia"><option value="Rabita-ul-Madaris Al-Islamia"><option value="Wifaq-ul-Madaris Shia"></datalist><datalist id="dl-uni"><option value="University of Azad Jammu and Kashmir (UAJK) Muzaffarabad"><option value="Mirpur University of Science and Technology (MUST) Mirpur"><option value="University of Poonch Rawalakot"><option value="Women University of AJK Bagh"><option value="Mohi-ud-Din Islamic University Nerian Sharif"><option value="Allama Iqbal Open University (AIOU)"><option value="Virtual University of Pakistan"><option value="University of the Punjab"><option value="University of Karachi"><option value="University of Peshawar"><option value="University of Sindh"><option value="University of Balochistan"><option value="Quaid-i-Azam University"><option value="COMSATS University Islamabad"><option value="National University of Sciences and Technology (NUST)"><option value="FAST National University (NUCES)"><option value="Air University"><option value="Bahria University"><option value="Capital University of Science and Technology"><option value="International Islamic University Islamabad"><option value="Federal Urdu University"><option value="Government College University Lahore"><option value="Government College Women University Faisalabad"><option value="University of Engineering and Technology Lahore"><option value="NED University of Engineering and Technology"><option value="Mehran University of Engineering and Technology"><option value="UET Peshawar"><option value="Lahore University of Management Sciences (LUMS)"><option value="Institute of Business Administration (IBA) Karachi"><option value="Aga Khan University"><option value="Dow University of Health Sciences"><option value="King Edward Medical University"><option value="University of Health Sciences Lahore"><option value="University of Agriculture Faisalabad"><option value="Bahauddin Zakariya University Multan"><option value="Islamia University of Bahawalpur"><option value="University of Sargodha"><option value="University of Gujrat"><option value="University of Education Lahore"><option value="Lahore College for Women University"><option value="Fatima Jinnah Women University"><option value="University of Lahore"><option value="University of Central Punjab"><option value="Superior University"><option value="Riphah International University"><option value="Hamdard University"><option value="Iqra University"><option value="SZABIST"><option value="Preston University"><option value="Abdul Wali Khan University Mardan"><option value="University of Swat"><option value="Hazara University"><option value="Kohat University of Science and Technology"><option value="Gomal University"><option value="University of Malakand"><option value="Islamia College University Peshawar"><option value="University of Haripur"></datalist></label>
     <label id="e-classWrap" hidden>Class<select id="e-classLevel"><option value="">Select class</option><option>5th</option><option>6th</option><option>7th</option><option>8th</option><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>13th</option><option>14th</option><option>15th</option><option>16th</option></select></label>
     <div class="wide" id="moreSvc" style="display:grid;gap:10px" hidden></div>
     <div class="wide" hidden><button type="button" class="alt" id="addSvc">+ Add another service</button><p class="mute" style="margin:6px 0 0">Every added service has its own official fee and service charge. They are all added into this one bill. The fee boxes in the Bill section below belong to the first service.</p></div>
@@ -286,6 +286,19 @@ input[readonly]{background:var(--line);cursor:default}
     <div class="row wide"><button type="submit" id="mgrSave">Save profile</button></div>
   </form></div>
 </section>
+<section id="v-tasks" hidden>
+  <div class="panel" id="taskAdd"><h2>Assign a task to the manager</h2>
+  <form class="grid" id="taskForm">
+    <label class="wide">Task<input id="t-title" required autocomplete="off" placeholder="e.g. Call the client about the AIOU admission"></label>
+    <label>Priority<select id="t-prio"><option>High</option><option selected>Medium</option><option>Low</option></select></label>
+    <label>Due date<input type="date" id="t-due"></label>
+    <label class="wide">Client entry (optional)<select id="t-entry"></select></label>
+    <label class="wide">Details<input id="t-details" autocomplete="off"></label>
+    <div class="row wide"><button>Add task</button></div>
+  </form></div>
+  <div class="panel"><h2>Tasks</h2><p class="mute" id="taskNote"></p><div id="taskList"></div></div>
+</section>
+
 <section id="v-refunds" hidden>
   <div class="panel"><h2>Refund requests</h2><p class="mute" id="refNote"></p><div id="refList"></div></div>
 </section>
@@ -739,7 +752,7 @@ const BILLID={fee:'e-fee',serviceCharge:'e-svcFee',courierFee:'e-courierFee',cop
 const billOf=e=>e.serviceCharge===undefined?{...e,serviceCharge:num(e.total)-num(e.fee)}:e;
 const pct=(d,gross)=>gross>0?Math.round(d/gross*1000)/10+'%':'0%';
 const billLines=e=>{ const b=billOf(e), d=num(e.discount), lines=BILL.filter(([k])=>num(b[k])).map(([k,l])=>[k==='otherFee'&&b.otherLabel?b.otherLabel:l,num(b[k])]); if(d) lines.push(['Discount ('+pct(d,num(e.total)+d)+')',-d]); if(writeOff(e)) lines.push(['Cancelled (refunded)',-writeOff(e)]); return lines; };
-let showingCode=false, pending=null, lastBackup='', owner=false, role=null, admin=false, pins=null, db=null, dl=null, entries=[], expenses=[], stock=[], refundReqs=[], editE=null, editX=null, armed='', busy=false;
+let showingCode=false, pending=null, lastBackup='', owner=false, role=null, admin=false, pins=null, db=null, dl=null, entries=[], expenses=[], stock=[], refundReqs=[], tasks=[], editE=null, editX=null, armed='', busy=false;
 const loaded={entries:false,expenses:false,stock:false};
 
 let toastT;
@@ -759,7 +772,7 @@ async function write(fn, ok, adding){
 
 /* views */
 function show(){
-  const want=location.hash.slice(1), v = ['today','entry','records','expenses','stock','refunds','reports','manager'].includes(want)&&(want!=='manager'||admin) ? want : 'today';
+  const want=location.hash.slice(1), v = ['today','entry','records','expenses','stock','tasks','refunds','reports','manager'].includes(want)&&(want!=='manager'||admin) ? want : 'today';
   document.querySelectorAll('main>section').forEach(s=>s.hidden = s.id!=='v-'+v);
   document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   if(v==='manager') loadProfile();
@@ -885,7 +898,7 @@ function render(){
   $('refnames').innerHTML=[...new Set(entries.map(e=>e.refName).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
   $('names').innerHTML=[...new Set(entries.map(e=>e.name).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
   if(!editE) $('e-receipt').value=nextReceipt();
-  renderStock(); renderRefunds(); payments(); showHistory();
+  renderStock(); renderRefunds(); renderTasks(); payments(); showHistory();
 }
 
 /* entry form */
@@ -1156,6 +1169,17 @@ $('refundForm').onsubmit=async ev=>{ ev.preventDefault(); if(admin||!role) retur
 };
 const reqStatus=r=>`<span class="${r.status==='Approved'?'good':r.status==='Rejected'?'bad':'warn'}"><strong>${esc(r.status)}</strong></span>`;
 function reqRows(list,actions){ return list.map(r=>`<tr><td>${nice(r.date)}</td><td class="txt">${esc(r.receipt)}<br>${esc(r.name)}</td><td class="n">${rs(num(r.amount))}${r.cancel?'<br><span class="mute">cancel service</span>':''}</td><td class="txt">${esc(r.reason||'')}</td><td class="txt">${esc([r.through,r.trx].filter(Boolean).join(' · '))}</td><td class="txt">${esc(r.user||'')}${r.device?'<br><span class="mute">'+esc(r.device)+'</span>':''}</td><td>${reqStatus(r)}${r.decidedBy?'<br><span class="mute">by '+esc(r.decidedBy)+'</span>':''}</td>${actions?`<td>${r.status==='Pending'&&admin?`<button type="button" class="ok small" data-rfok="${esc(r.id)}">Approve</button> <button type="button" class="del small${armed==='rfno/'+r.id?' armed':''}" data-rfno="${esc(r.id)}">${armed==='rfno/'+r.id?'Confirm reject':'Reject'}</button>`:''}</td>`:''}</tr>`).join(''); }
+function renderTasks(){ const open=tasks.filter(t=>t.status==='Open'); $('taskBadge').textContent=open.length||'';
+  $('taskAdd').hidden=!admin; const sel=$('t-entry'); if(admin&&document.activeElement!==sel){ const cur=sel.value; sel.innerHTML='<option value="">No client (general task)</option>'+entries.slice(0,300).map(e=>`<option value="${esc(e.id)}">${esc(e.receipt)} · ${esc(e.name)}</option>`).join(''); sel.value=cur; }
+  $('taskNote').textContent=admin?'The manager sees these tasks and can mark them done. Only you can add, reopen or delete.':'Tasks from the admin. Do the High priority ones first, then press Mark done.';
+  const t0=today(), pr={High:0,Medium:1,Low:2};
+  const list=[...tasks].sort((a,b)=>(a.status==='Open'?0:1)-(b.status==='Open'?0:1)||(a.status==='Open'?((pr[a.priority]??1)-(pr[b.priority]??1)||String(a.due||'9999').localeCompare(String(b.due||'9999'))):num(b.doneAt)-num(a.doneAt)));
+  $('taskList').innerHTML=list.length?table('<th>Priority</th><th>Task</th><th>Due</th><th>Status</th><th></th>',list.map(t=>{ const od=t.status==='Open'&&t.due&&t.due<t0, e=entries.find(x=>x.id===t.entryId);
+    return `<tr class="${od?'overdue':''}${t.status==='Done'?' tdone':''}"><td><span class="prio ${esc(t.priority)}">${esc(t.priority)}</span></td><td class="txt"><strong>${esc(t.title)}</strong>${t.details?'<br>'+esc(t.details):''}${t.receipt?'<br><span class="mute">Client '+esc(t.receipt)+' · '+esc(t.name||'')+'</span>':''}<br><span class="mute">Added ${nice(t.date)}</span></td><td>${t.due?nice(t.due):'-'}${od?'<br><span class="bad"><strong>Overdue</strong></span>':''}</td><td>${t.status==='Done'?'<span class="good"><strong>Done</strong></span>'+(t.doneBy?'<br><span class="mute">'+esc(t.doneBy)+'</span>':''):'Open'}</td><td><div class="row">${t.status==='Open'?`<button type="button" class="ok small" data-tdone="${esc(t.id)}">Mark done</button>`:(admin?`<button type="button" class="alt small" data-treopen="${esc(t.id)}">Reopen</button>`:'')}${e?`<button type="button" class="alt small" data-edit="${esc(e.id)}">Open client</button>`:''}${delBtn('tasks/'+t.id)}</div></td></tr>`; }).join('')):empty('No tasks yet.'); }
+$('taskForm').onsubmit=async ev=>{ ev.preventDefault(); if(!admin) return; const e=entries.find(x=>x.id===$('t-entry').value);
+  const rec={date:today(),title:$('t-title').value.trim(),details:$('t-details').value.trim(),priority:$('t-prio').value,due:$('t-due').value,entryId:e?e.id:'',receipt:e?e.receipt:'',name:e?e.name:'',status:'Open',...stampNew()};
+  if(!rec.title) return toast('Enter the task.');
+  if(await write(()=>db.collection('tasks').doc().set(rec),'Task added for the manager',true)){ $('t-title').value=''; $('t-details').value=''; $('t-due').value=''; $('t-entry').value=''; $('t-prio').value='Medium'; } };
 function renderRefunds(){ const pend=refundReqs.filter(r=>r.status==='Pending').length;
   $('refBadge').textContent=pend||''; if(!$('refList')) return;
   const list=[...refundReqs].sort((a,b)=>(a.status==='Pending'?0:1)-(b.status==='Pending'?0:1)||String(b.date).localeCompare(String(a.date))||num(b.savedAt)-num(a.savedAt));
@@ -1222,6 +1246,8 @@ document.addEventListener('click',async ev=>{
   if(b.dataset.complete) await write(()=>db.collection('entries').doc(b.dataset.complete).update({status:'Completed'}),'Task completed. It is out of Pendings now.',true);
   if(b.dataset.hand&&admin){ openEntry(b.dataset.hand); $('e-status').value='Delivered'; $('e-status').dispatchEvent(new Event('change')); $('handover').scrollIntoView({block:'center'}); $('e-rcvName').focus({preventScroll:true}); toast('Enter receiver details, then tap Save entry.'); }
   if(b.dataset.xedit){ const x=expenses.find(y=>y.id===b.dataset.xedit); if(!x)return; editX=x.id; xSrc=null; $('x-date').value=x.date; $('x-cat').value=x.category; $('x-amt').value=x.amount; $('x-note').value=x.note??''; $('x-other').value=x.other??''; $('x-trx').value=x.trx??''; setCourier('x-courier',x.courier); $('expTitle').textContent='Edit expense'; courierRule(); scrollTo(0,0); }
+  if(b.dataset.tdone){ const id=b.dataset.tdone; await write(()=>db.collection('tasks').doc(id).update({status:'Done',doneBy:loginName||(admin?'Admin':'Manager'),doneAt:Date.now()}),'Task marked done',true); render(); return; }
+  if(b.dataset.treopen&&admin){ const id=b.dataset.treopen; await write(()=>db.collection('tasks').doc(id).update({status:'Open',doneBy:'',doneAt:0}),'Task reopened'); render(); return; }
   if(b.dataset.rfok&&admin){ await approveRefund(b.dataset.rfok); render(); return; }
   if(b.dataset.rfno&&admin){ const id=b.dataset.rfno; if(armed!=='rfno/'+id){ armed='rfno/'+id; render(); return; } armed='';
     await write(()=>db.collection('refunds').doc(id).update({status:'Rejected',decidedBy:loginName||'Admin',decidedAt:Date.now()}),'Refund request rejected'); render(); return; }
@@ -1312,7 +1338,7 @@ function remindBackup(){ if(!$('lastBackup')) return;
   const old=!lastBackup||days(lastBackup,today())>=7;
   note(admin&&old&&(entries.length||expenses.length||stock.length)?'Backup due. Open Reports and choose “Download full backup”.':''); }
 $('backupBtn').onclick=async()=>{ if(!admin||!ready()) return;
-  try{ await dl.save({filename:'al-makkah-backup-'+today()+'.json',data:JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs})});
+  try{ await dl.save({filename:'al-makkah-backup-'+today()+'.json',data:JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs,tasks})});
     await db.doc('config/backup').set({date:today()}); lastBackup=today(); remindBackup(); toast('Backup downloaded. Check your Downloads folder.'); }
   catch{ toast('Backup did not work. Try again.'); } };
 /* automatic folder backup */
@@ -1321,7 +1347,7 @@ let folder=null, folderState='', lastSig='', lastAt='', askedOnce=false, autoBus
 const folderDb=()=>new Promise((ok,no)=>{ const q=indexedDB.open('al-makkah-folder',1); q.onupgradeneeded=()=>q.result.createObjectStore('h'); q.onsuccess=()=>ok(q.result); q.onerror=()=>no(q.error); });
 async function folderGet(){ try{ const d=await folderDb(); return await new Promise((ok,no)=>{ const r=d.transaction('h').objectStore('h').get('dir'); r.onsuccess=()=>ok(r.result||null); r.onerror=()=>no(r.error); }); }catch{ return null; } }
 async function folderPut(h){ const d=await folderDb(); return new Promise((ok,no)=>{ const t=d.transaction('h','readwrite'); h?t.objectStore('h').put(h,'dir'):t.objectStore('h').delete('dir'); t.oncomplete=ok; t.onerror=()=>no(t.error); }); }
-function backupJson(){ return JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs}); }
+function backupJson(){ return JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs,tasks}); }
 function autoStatus(){ const el=$('autoInfo'); if(!el) return;
   $('autoChoose').hidden=!FOLDER_OK; $('autoNow').hidden=!folder; $('autoOff').hidden=!folder;
   $('autoChoose').textContent=folder?'Change folder':'Choose backup folder';
@@ -1360,13 +1386,14 @@ function valid(x,isEntry){ if(!plain(x)||typeof x.id!=='string'||!/^[\w-]{1,100}
 $('restoreFile').onchange=async()=>{ pending=null; $('restoreBtn').hidden=true; const f=$('restoreFile').files[0]; if(!f){ $('restoreInfo').textContent=''; return; }
   try{ const d=JSON.parse(await f.text());
     if(d.app!=='al-makkah'||!Array.isArray(d.entries)||!Array.isArray(d.expenses)||!d.entries.every(x=>valid(x,true))||!d.expenses.every(x=>valid(x,false))) throw 0;
+    d.tasks=Array.isArray(d.tasks)?d.tasks.filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)):[];
     d.stock=d.stock??[]; d.refunds=Array.isArray(d.refunds)?d.refunds.filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)):[];
     if(!Array.isArray(d.stock)||!d.stock.every(x=>plain(x)&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)&&['buy','sell'].includes(x.type)&&typeof x.item==='string'&&Number.isFinite(x.qty)&&Number.isFinite(x.rate))) throw 0;
     pending=d; $('restoreBtn').hidden=false;
     $('restoreInfo').textContent=`Backup of ${isDate(d.date)?nice(d.date):'unknown date'}: ${d.entries.length} client entries, ${d.expenses.length} expenses, ${d.stock.length} stock records. Matching records will be replaced by the backup copy. Other records stay.`; }
   catch{ $('restoreInfo').textContent='This file is not a valid Al-Makkah backup.'; } };
 $('restoreBtn').onclick=async()=>{ if(!admin||!pending) return; const d=pending;
-  const rows=['entries','expenses','stock','refunds'].flatMap(c=>d[c].map(({id,...o})=>[c+'/'+id,o]));
+  const rows=['entries','expenses','stock','refunds','tasks'].flatMap(c=>d[c].map(({id,...o})=>[c+'/'+id,o]));
   if(await write(()=>db.bulk(rows),'Records restored')){ await keepNumber(num(d.lastReceipt)); pending=null; $('restoreBtn').hidden=true; $('restoreFile').value=''; $('restoreInfo').textContent=''; } };
 
 /* storage on this computer */
@@ -1556,7 +1583,7 @@ async function enterApp(restore){ if(SB.role!=='admin'&&SB.role!=='manager'){ sb
   addEventListener('focus',()=>{ if(role) sbLoad().catch(()=>{}); });
   applyRole(); lock(); render(); showLock();
   db.doc('config/backup').onSnapshot(x=>{ lastBackup=x.exists?String(x.data().date):''; if(!isDate(lastBackup)) lastBackup=''; remindBackup(); });
-  watch('entries',v=>entries=v); watch('expenses',v=>expenses=v); watch('stock',v=>stock=v); watch('refunds',v=>refundReqs=v);
+  watch('entries',v=>entries=v); watch('expenses',v=>expenses=v); watch('stock',v=>stock=v); watch('refunds',v=>refundReqs=v); watch('tasks',v=>tasks=v);
   try{ const rt=localStorage.getItem('am-rt'); if(rt){ SB.ref=rt; await sbAuth('refresh_token',{refresh_token:rt}); await enterApp(true); } }
   catch(e){ if(e&&(e.status===400||e.status===401||e.status===403)){ try{ localStorage.removeItem('am-rt'); }catch{} } }
 })();
