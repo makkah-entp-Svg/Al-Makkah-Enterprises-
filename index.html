@@ -284,10 +284,15 @@ input[readonly]{background:var(--line);cursor:default}
     <label>Address<input id="m-address" maxlength="160"></label>
     <label>Joining date<input id="m-join" type="date"></label>
     <label>Notes<input id="m-notes" maxlength="200"></label>
-    <label class="wide">Easy Paisa / Jazz Cash number (printed on every bill as the payment number)<input id="m-payNum" type="tel" inputmode="tel" autocomplete="off" placeholder="+92-300-0000000"></label>
     </fieldset>
     <fieldset class="wide sec c-hand" id="mgrPics"><legend>Pictures</legend></fieldset>
     <div class="row wide"><button type="submit" id="mgrSave">Save profile</button></div>
+  </form></div>
+  <div class="panel"><h2>Shop / Owner profile <span class="mute">(admin only)</span></h2>
+  <p class="mute">Owner / CEO: Irfan Dar · Al-Makkah Enterprises</p>
+  <form class="grid" id="shopForm" autocomplete="off">
+    <label class="wide">Easy Paisa / Jazz Cash number (printed on every bill as the payment number)<input id="m-payNum" type="tel" inputmode="tel" autocomplete="off" placeholder="+92-300-0000000"></label>
+    <div class="row wide"><button type="submit">Save shop profile</button></div>
   </form></div>
 </section>
 <section id="v-tasks" hidden>
@@ -1497,10 +1502,12 @@ for(const [id,kind] of [['m-mobile','phone'],['m-cnic','cnic'],['m-payNum','phon
     let after=old.slice(at).replace(/\D/g,'').length, p=val.length; while(p>0&&after>0) if(/\d/.test(val[--p])) after--; el.setSelectionRange(p,p); });
   el.addEventListener('change',()=>{ el.value=format[kind](el.value); }); }
 $('mgrForm').addEventListener('submit',async ev=>{ ev.preventDefault(); if(!admin) return toast('Only the admin can save the manager profile.');
-  const pn=$('m-payNum').value.trim(); const o={}; for(const k of ['name','father','mobile','cnic','email','address','join','notes']) o[k]=$('m-'+k).value.trim();
+  const o={}; for(const k of ['name','father','mobile','cnic','email','address','join','notes']) o[k]=$('m-'+k).value.trim();
   for(const [k] of PROF_IMGS) if(prof[k]) o[k]=prof[k];
   o.updatedAt=Date.now(); o.updatedBy=loginName||'Admin';
-  try{ await P().set(o); await db.doc('config/managerName').set({name:o.name}); mgrName=o.name; await db.doc('config/payNumber').set({number:pn}); payNum=pn; $('m-payNum').value=pn; prof=o; $('mgrMsg').textContent='Last saved '+savedText(o.updatedAt)+' by '+o.updatedBy; toast('Manager profile saved'); }catch(_){ toast('Not saved. Check your connection and try again.'); } });
+  try{ await P().set(o); await db.doc('config/managerName').set({name:o.name}); mgrName=o.name; prof=o; $('mgrMsg').textContent='Last saved '+savedText(o.updatedAt)+' by '+o.updatedBy; toast('Manager profile saved'); }catch(_){ toast('Not saved. Check your connection and try again.'); } });
+$('shopForm').addEventListener('submit',async ev=>{ ev.preventDefault(); if(!admin) return toast('Only the admin can save the shop profile.');
+  const pn=$('m-payNum').value.trim(); try{ await db.doc('config/payNumber').set({number:pn}); payNum=pn; toast('Shop profile saved'); }catch(_){ toast('Not saved. Check your connection and try again.'); } });
 /* where a record came from: who saved it, on which device, and when */
 let loginName='', deviceName=''; try{ deviceName=localStorage.getItem('am-device')||''; }catch(_){}
 const p2=n=>String(n).padStart(2,'0');
