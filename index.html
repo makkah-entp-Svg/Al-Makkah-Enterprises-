@@ -1425,7 +1425,7 @@ setInterval(()=>autoBackup(false,false),30000);
 const isDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
 const plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 function valid(x,isEntry){ if(!plain(x)||typeof x.id!=='string'||!/^[\w-]{1,100}$/.test(x.id)||!isDate(x.date)) return false;
-  if(!Object.entries(x).every(([k,v])=>k==='payments'||k==='refunds'||(k==='moreServices'&&Array.isArray(v)&&v.every(m=>plain(m)&&Object.values(m).every(q=>typeof q==='string')))||['string','number'].includes(typeof v))) return false;
+  if(!Object.entries(x).every(([k,v])=>k==='payments'||k==='refunds'||(k==='events'&&Array.isArray(v)&&v.every(m=>plain(m)&&Object.values(m).every(q=>['string','number'].includes(typeof q))&&typeof m.type==='string'))||(k==='moreServices'&&Array.isArray(v)&&v.every(m=>plain(m)&&Object.values(m).every(q=>typeof q==='string')))||['string','number'].includes(typeof v))) return false;
   if(!isEntry) return typeof x.category==='string';
   return Object.hasOwn(AUTH,x.service)&&(!x.delivery||isDate(x.delivery))&&Array.isArray(x.payments)&&x.payments.every(p=>plain(p)&&isDate(p.date)&&Number.isFinite(p.amount))&&(x.refunds===undefined||(Array.isArray(x.refunds)&&x.refunds.every(p=>plain(p)&&isDate(p.date)&&Number.isFinite(p.amount)&&Number.isFinite(p.writeOff)))); }
 $('restoreFile').onchange=async()=>{ pending=null; $('restoreBtn').hidden=true; const f=$('restoreFile').files[0]; if(!f){ $('restoreInfo').textContent=''; return; }
