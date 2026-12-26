@@ -1112,9 +1112,9 @@ $('billPdf').onclick=async()=>{ const e=entries.find(x=>x.id===editE); if(!e||!d
 const sameClient=(a,b)=>(a.cnic&&a.cnic===b.cnic)||(a.mobile&&a.mobile===b.mobile)||(!a.cnic&&!a.mobile&&String(a.name).trim().toLowerCase()===String(b.name).trim().toLowerCase());
 const nm=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
 const samePerson=(a,b)=>(a.cnic&&b.cnic)?a.cnic===b.cnic:(nm(a.name)===nm(b.name)&&(!a.mobile||!b.mobile||a.mobile===b.mobile));
-const dupKey=x=>[x.service,String(x.authority||'').trim().toLowerCase(),x.classLevel||''].join('|');
+const dupKey=x=>[x.service,String(x.authority||'').trim().toLowerCase(),x.classLevel||'',String(x.details||'').trim().toLowerCase().replace(/\s+/g,' ')].join('|');
 const dupsOf=e=>entries.filter(x=>x.id!==e.id&&x.status!=='Refund'&&dupKey(x)===dupKey(e)&&samePerson(e,x));
-function formWarn(){ const o={cnic:$('e-cnic').value.trim(),mobile:$('e-mobile').value.trim(),name:$('e-name').value.trim(),service:$('e-service').value,classLevel:$('e-classWrap').hidden?'':$('e-classLevel').value}; let au=''; try{ au=getAuth()||''; }catch(_){} o.authority=au;
+function formWarn(){ const o={cnic:$('e-cnic').value.trim(),mobile:$('e-mobile').value.trim(),name:$('e-name').value.trim(),service:$('e-service').value,details:$('e-details').value,classLevel:$('e-classWrap').hidden?'':$('e-classLevel').value}; let au=''; try{ au=getAuth()||''; }catch(_){} o.authority=au;
   const w=[]; if(!editE&&o.name&&au&&o.service){ const d=dupsOf({...o,id:'-'}); if(d.length) w.push('Possible duplicate: this client already has the same service ('+svcPart(o)+') in '+d.map(x=>x.receipt).join(', ')+'.'); }
   const ed=$('e-date').value; if(ed){ if($('e-payDate').value&&$('e-payDate').value>ed&&($('e-payTrx').value||$('e-psid').value||$('e-challan').value||true)) w.push('Deposit / challan date ('+nice($('e-payDate').value)+') is later than the entry date ('+nice(ed)+'). Please check.'); }
   return w; }
