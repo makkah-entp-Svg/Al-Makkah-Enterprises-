@@ -36,6 +36,7 @@ header p{margin:4px 0 0;font-size:13px;color:#cfe4da}
 nav{display:flex;gap:4px;flex-wrap:wrap;padding-block:12px}
 nav a{padding:8px 14px;border-radius:6px;color:var(--fg);text-decoration:none;font-weight:600;border:1px solid var(--line);background:var(--panel)}
 nav a[aria-current]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+nav a#navTasks{background:#ffd400;color:#241c00;border-color:#8a6d00}nav a#navTasks[aria-current]{background:#ffd400;color:#241c00;border:2px solid #241c00;padding:7px 13px;box-shadow:0 0 0 2px #ffd400}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-block:4px 40px}
 section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
 h2{font:600 18px var(--head);margin:0}
@@ -100,6 +101,8 @@ tr.done td:first-child{box-shadow:inset 5px 0 0 var(--doneline)}
 .pill.completed{background:#137a3d;border-color:#0b5228;color:#fff;font-size:13px}
 .pill.submitted{background:#1d5fa8;border-color:#13437a;color:#fff}
 .pill.delivered{color:var(--mute)}
+.pill.refund{background:#d11a1a;border-color:#8f0f0f;color:#fff}
+tr.refundrow td{background:#ffe3e3}
 tr.done .pill.completed{color:#fff}
 .history{border:2px solid var(--accent);border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
 button.go{background:#137a3d;border-color:#0b5228;color:#fff;margin-top:8px}
@@ -124,7 +127,7 @@ input[readonly]{background:var(--line);cursor:default}
   </div>
 </div>
 <div class="wrap" id="app" hidden>
-<nav id="nav"><a href="#today">Today</a><a href="#entry">New entry</a><a href="#records">Records</a><a href="#expenses">Expenses</a><a href="#stock">Stock</a><a href="#tasks">Tasks<span class="rbadge" id="taskBadge"></span></a><a href="#refunds">Refunds<span class="rbadge" id="refBadge"></span></a><a href="#reports">Reports</a><a href="#manager" id="navMgr" hidden>Manager profile</a></nav>
+<nav id="nav"><a href="#today">Today</a><a href="#tasks" id="navTasks">Tasks<span class="rbadge" id="taskBadge"></span></a><a href="#entry">New entry</a><a href="#records">Records</a><a href="#expenses">Expenses</a><a href="#stock">Stock</a><a href="#refunds">Refunds<span class="rbadge" id="refBadge"></span></a><a href="#reports">Reports</a><a href="#manager" id="navMgr" hidden>Manager profile</a></nav>
 <div id="status" class="note" role="status">Opening your records…</div>
 <a href="#today" id="remindBar" hidden></a>
 <main>
@@ -158,15 +161,10 @@ input[readonly]{background:var(--line);cursor:default}
     <label>Service<select id="e-service"><option>Admission</option><option>Attestation</option><option>Embassy Attestation</option><option>NTS</option><option>Verification</option><option>Degree</option><option>Sanad</option><option>Other</option></select></label>
     <label id="e-authSelWrap"><span id="e-authSelLabel">Board / university</span><select id="e-authSel"></select></label>
     <label id="e-authNameWrap" hidden><span id="e-authNameLabel">Name</span><select id="e-authPick" hidden></select><input id="e-authName" autocomplete="off" placeholder="Type the name"><datalist id="dl-board"><option value="AJKBISE - AJK Board of Intermediate and Secondary Education Mirpur"><option value="AJK Elementary Board (Elementary Education Board AJK)"><option value="Federal Board (FBISE) Islamabad"><option value="BISE Lahore"><option value="BISE Rawalpindi"><option value="BISE Gujranwala"><option value="BISE Faisalabad"><option value="BISE Multan"><option value="BISE Sargodha"><option value="BISE Sahiwal"><option value="BISE Bahawalpur"><option value="BISE D.G. Khan"><option value="BSEK Karachi (Secondary)"><option value="BIEK Karachi (Intermediate)"><option value="BISE Hyderabad"><option value="BISE Sukkur"><option value="BISE Larkana"><option value="BISE Mirpurkhas"><option value="BISE Peshawar"><option value="BISE Mardan"><option value="BISE Abbottabad"><option value="BISE Swat"><option value="BISE Kohat"><option value="BISE Bannu"><option value="BISE D.I. Khan"><option value="BISE Malakand"><option value="BISE Quetta (Balochistan)"><option value="BISE Gilgit-Baltistan"><option value="Aga Khan University Examination Board"><option value="Punjab Board of Technical Education"><option value="Sindh Board of Technical Education"><option value="KP Board of Technical Education"><option value="Cambridge International (CAIE)"><option value="Pearson Edexcel"><option value="Wifaq-ul-Madaris Al-Arabia"><option value="Tanzeem-ul-Madaris Ahl-e-Sunnat"><option value="Wifaq-ul-Madaris Al-Salafia"><option value="Rabita-ul-Madaris Al-Islamia"><option value="Wifaq-ul-Madaris Shia"></datalist><datalist id="dl-uni"><option value="University of Azad Jammu and Kashmir (UAJK) Muzaffarabad"><option value="Mirpur University of Science and Technology (MUST) Mirpur"><option value="University of Poonch Rawalakot"><option value="Women University of AJK Bagh"><option value="Mohi-ud-Din Islamic University Nerian Sharif"><option value="Allama Iqbal Open University (AIOU)"><option value="Virtual University of Pakistan"><option value="University of the Punjab"><option value="University of Karachi"><option value="University of Peshawar"><option value="University of Sindh"><option value="University of Balochistan"><option value="Quaid-i-Azam University"><option value="COMSATS University Islamabad"><option value="National University of Sciences and Technology (NUST)"><option value="FAST National University (NUCES)"><option value="Air University"><option value="Bahria University"><option value="Capital University of Science and Technology"><option value="International Islamic University Islamabad"><option value="Federal Urdu University"><option value="Government College University Lahore"><option value="Government College Women University Faisalabad"><option value="University of Engineering and Technology Lahore"><option value="NED University of Engineering and Technology"><option value="Mehran University of Engineering and Technology"><option value="UET Peshawar"><option value="Lahore University of Management Sciences (LUMS)"><option value="Institute of Business Administration (IBA) Karachi"><option value="Aga Khan University"><option value="Dow University of Health Sciences"><option value="King Edward Medical University"><option value="University of Health Sciences Lahore"><option value="University of Agriculture Faisalabad"><option value="Bahauddin Zakariya University Multan"><option value="Islamia University of Bahawalpur"><option value="University of Sargodha"><option value="University of Gujrat"><option value="University of Education Lahore"><option value="Lahore College for Women University"><option value="Fatima Jinnah Women University"><option value="University of Lahore"><option value="University of Central Punjab"><option value="Superior University"><option value="Riphah International University"><option value="Hamdard University"><option value="Iqra University"><option value="SZABIST"><option value="Preston University"><option value="Abdul Wali Khan University Mardan"><option value="University of Swat"><option value="Hazara University"><option value="Kohat University of Science and Technology"><option value="Gomal University"><option value="University of Malakand"><option value="Islamia College University Peshawar"><option value="University of Haripur"></datalist></label>
-    <label id="e-classWrap" hidden>Class<select id="e-classLevel"><option value="">Select class</option><option>5th</option><option>6th</option><option>7th</option><option>8th</option><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>13th</option><option>14th</option><option>15th</option><option>16th</option></select></label>
+    <label id="e-classWrap" hidden>Class<select id="e-classLevel"><option value="">Select class</option><option value="5th">5th - Primary</option><option value="6th">6th - Middle</option><option value="7th">7th - Middle</option><option value="8th">8th - Middle</option><option value="9th">9th - Matric Part 1 (SSC-I)</option><option value="10th">10th - Matric Part 2 (SSC-II)</option><option value="11th">11th - Inter Part 1 (HSSC-I)</option><option value="12th">12th - Inter Part 2 (HSSC-II)</option><option value="13th">13th - Bachelor 1st Year (BA/BSc/BS)</option><option value="14th">14th - Bachelor 2nd Year (BA/BSc/BS)</option><option value="15th">15th - BS 3rd Year / Master 1st Year</option><option value="16th">16th - Master / BS Final Year (MA/MSc/BS)</option></select></label>
     <div class="wide" id="moreSvc" style="display:grid;gap:10px" hidden></div>
     <div class="wide" hidden><button type="button" class="alt" id="addSvc">+ Add another service</button><p class="mute" style="margin:6px 0 0">Every added service has its own official fee and service charge. They are all added into this one bill. The fee boxes in the Bill section below belong to the first service.</p></div>
     <label class="wide">Details (class, programme, documents)<input id="e-details"></label>
-    <fieldset class="wide sec c-rec" id="docRcv" hidden><legend>Degree / Sanad received from the board or university</legend>
-    <label>Date received<input type="date" id="e-docDate"></label>
-    <label>Receiving courier company<input id="e-docCourier" list="dl-courier" autocomplete="off"><datalist id="dl-courier"><option value="TCS"><option value="Leopards"><option value="M&amp;P"><option value="Pakistan Post"><option value="BlueEx"><option value="Trax"><option value="PostEx"><option value="Call Courier"><option value="DHL"></datalist></label>
-    <label>Receiving courier number / tracking ID<input id="e-docId" autocapitalize="characters"></label>
-    </fieldset>
     </fieldset>
     <fieldset class="wide sec c-bill"><legend>Bill details</legend>
       <label>Official fee (Rs)<input type="number" min="0" step="1" id="e-fee" value="0" required></label>
@@ -197,15 +195,21 @@ input[readonly]{background:var(--line);cursor:default}
     <label id="recWrap">Received now (Rs)<input type="number" min="0" step="1" id="e-received" value="0" required></label>
     </fieldset>
     <fieldset class="wide sec c-status"><legend>Status</legend>
-    <label>Status<select id="e-status"><option>Pending</option><option>Submitted</option><option>Completed</option><option>Delivered</option></select></label>
+    <label>Status<select id="e-status"><option>Pending</option><option>Submitted</option><option>Completed</option><option>Delivered</option><option value="Refund">Refund</option></select></label>
     <label>Delivery date<input type="date" id="e-delivery"></label>
     <label>Bill issued by (automatic)<input id="e-issuedBy" readonly></label>
+    </fieldset>
+    <fieldset class="wide sec c-rec" id="docRcv" hidden><legend>Degree / Sanad received from the board or university</legend>
+    <label>Date received<input type="date" id="e-docDate"></label>
+    <label>Receiving courier company<input id="e-docCourier" list="dl-courier" autocomplete="off"><datalist id="dl-courier"><option value="TCS"><option value="Leopards"><option value="M&amp;P"><option value="Pakistan Post"><option value="BlueEx"><option value="Trax"><option value="PostEx"><option value="Call Courier"><option value="DHL"></datalist></label>
+    <label>Receiving courier number / tracking ID<input id="e-docId" autocapitalize="characters"></label>
     </fieldset>
     <fieldset class="wide sec c-hand" id="handover" hidden><legend>Received by (handover)</legend>
     <label>Receiver name<input id="e-rcvName" autocomplete="off" placeholder="Type Self if the client receives it"></label>
     <label>Receiver CNIC<input id="e-rcvCnic" inputmode="numeric" placeholder="00000-0000000-0" pattern="\d{5}-\d{7}-\d" title="Use the format 00000-0000000-0"></label>
     <label>Receiver mobile no.<input id="e-rcvMobile" inputmode="tel" placeholder="+92-300-0000000" pattern="\+92-\d{3}-\d{7}" title="Use the format +92-300-0000000"></label>
     </fieldset>
+    <div class="wide" id="e-warn" hidden style="background:#fff3cd;border:2px solid #b8860b;color:#4a3300;padding:10px;border-radius:8px;font-weight:600"></div>
     <div class="wide mute" id="calc"></div>
     <div class="wide row"><button id="entrySave">Save entry</button><button type="button" class="alt" id="entryCancel">Clear</button></div>
   </form></div>
@@ -223,7 +227,7 @@ input[readonly]{background:var(--line);cursor:default}
   <div class="filters">
     <label>Search name, CNIC, mobile, receipt, PSID, challan, Trx ID or reference<input id="f-q" type="search"></label>
     <label>Service<select id="f-service"><option value="">All</option><option>Admission</option><option>Attestation</option><option>Embassy Attestation</option><option>NTS</option><option>Verification</option><option>Degree</option><option>Sanad</option><option>Other</option></select></label>
-    <label>Show<select id="f-state"><option value="">All records</option><option value="due">Balance due</option><option value="open">Not delivered</option><option value="Pending">Pending</option><option value="Delivered">Delivered</option></select></label>
+    <label>Show<select id="f-state"><option value="">All records</option><option value="due">Balance due</option><option value="open">Not delivered</option><option value="Pending">Pending</option><option value="Submitted">Submitted</option><option value="Completed">Completed</option><option value="Delivered">Delivered</option><option value="Refund">Refund</option></select></label>
   </div>
   <div id="recordList"></div></div>
 </section>
@@ -296,7 +300,7 @@ input[readonly]{background:var(--line);cursor:default}
     <label class="wide">Details<input id="t-details" autocomplete="off"></label>
     <div class="row wide"><button>Add task</button></div>
   </form></div>
-  <div class="panel"><h2>Tasks</h2><p class="mute" id="taskNote"></p><div id="taskList"></div></div>
+  <div class="panel"><h2>Tasks</h2><p class="mute" id="taskNote"></p><div class="filters"><label>Show<select id="tf-state"><option value="">All tasks</option><option value="Open">Pending only</option><option value="Done">Completed only</option></select></label><label>Priority<select id="tf-prio"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select></label></div><div id="taskList"></div></div>
 </section>
 
 <section id="v-refunds" hidden>
@@ -790,12 +794,12 @@ const days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const late=e=>!!e.delivery&&e.delivery<today();
 function waiting(e){ if(e.status==='Delivered') return ''; const n=Math.max(0,days(e.date,today()));
   return `<br><span class="mute">${n===0?'Added today':n+' day'+(n===1?'':'s')+' waiting'}</span>`+(e.delivery?`<br><span class="${late(e)?'bad':'mute'}">${late(e)?'⚠ Overdue: ':'Due: '}${nice(e.delivery)}</span>`:''); }
-const quick=e=>!role||e.status==='Delivered'||(!admin&&e.status==='Completed')?'':'<br>'+(e.status==='Completed'
+const quick=e=>!role||e.status==='Delivered'||e.status==='Refund'||(!admin&&e.status==='Completed')?'':'<br>'+(e.status==='Completed'
   ?`<button class="small go" data-hand="${esc(e.id)}">Hand over</button>`
   :`<button class="small go" data-complete="${esc(e.id)}">Task Completed</button>`);
 function entryTable(list){
   return table('<th>Date / Receipt</th><th>Client</th><th>Service</th><th class="n">Total</th><th class="n">Received</th><th class="n">Balance</th><th>Status</th><th></th>',
-  list.map(e=>`<tr class="${{Pending:'pend',Completed:'done'}[e.status]||''}"><td>${nice(e.date)}<br><span class="mute">${esc(e.receipt)}${e.by?' · '+esc(e.by):''}</span>${srcLine(e)}${waiting(e)}</td><td class="txt">${esc(e.name)}<br><span class="mute">${esc(e.mobile)}</span>${e.cnic?`<br><span class="mute">CNIC: ${esc(e.cnic)}</span>`:''}${e.email?`<br><span class="mute">${esc(e.email)}</span>`:''}${e.rcvName||e.rcvCnic||e.rcvMobile?`<br><span class="mute">Received by: ${esc([e.rcvName,e.rcvCnic,e.rcvMobile].filter(Boolean).join(' · '))}</span>`:''}${[['Challan',e.challan],['PSID',e.psid],['Payment date',nice(e.payDate)],['Trx ID',e.payTrx],['Paid through',e.payThrough]].filter(x=>x[1]).map(x=>`<br><span class="mute">${x[0]}: ${esc(x[1])}</span>`).join('')}${e.courierName||e.courierId?`<br><span class="mute">Courier: ${esc([e.courierName,e.courierId].filter(Boolean).join(' · '))}</span>`:''}${e.refName||e.refContact?`<br><span class="mute">Ref: ${esc([e.refName,e.refContact].filter(Boolean).join(' · '))}</span>`:''}</td><td class="txt">${esc(svcNames(e))}<br><span class="mute">${svcList(e).map(x=>esc([x.authority,x.classLevel&&'Class '+x.classLevel].filter(Boolean).join(' · '))).join('<br>')}${e.details?'<br>'+esc(e.details):''}${e.docDate||e.docId?'<br>Document received '+(e.docDate?nice(e.docDate):'')+' '+esc([e.docCourier,e.docId].filter(Boolean).join(' · ')):''}</span></td><td class="n">${rs(num(e.total))}${billLines(e).map(([l,v])=>`<br><span class="mute">${esc(l)}: ${rs(v)}</span>`).join('')}</td><td class="n">${rs(paid(e))}</td><td class="n ${due(e)>0?'bad':'good'}">${due(e)<0?'Advance '+rs(-due(e)):rs(due(e))}</td><td><span class="pill ${esc(String(e.status).toLowerCase())}">${{Pending:'⏳ ',Completed:'✅ ',Submitted:'📤 ',Delivered:'✔ '}[e.status]||''}${esc(e.status)}</span>${quick(e)}</td><td><div class="row"><button class="alt small" data-edit="${esc(e.id)}">${admin?'Open':'View'}</button><button class="alt small" data-bill="${esc(e.id)}">Bill</button><button class="alt small" data-sell="${esc(e.id)}">Sell item</button>${delBtn('entries/'+e.id)}</div></td></tr>`).join(''));
+  list.map(e=>`<tr class="${{Pending:'pend',Completed:'done',Refund:'refundrow'}[e.status]||''}"><td>${nice(e.date)}<br><span class="mute">${esc(e.receipt)}${e.by?' · '+esc(e.by):''}</span>${srcLine(e)}${waiting(e)}${(()=>{ const d=dupsOf(e); return d.length?`<br><span class="pill pending" title="Same client, service and board">⚠ Duplicate: ${esc(d.map(x=>x.receipt).join(", "))}</span>`:''; })()}</td><td class="txt">${esc(e.name)}<br><span class="mute">${esc(e.mobile)}</span>${e.cnic?`<br><span class="mute">CNIC: ${esc(e.cnic)}</span>`:''}${e.email?`<br><span class="mute">${esc(e.email)}</span>`:''}${e.rcvName||e.rcvCnic||e.rcvMobile?`<br><span class="mute">Received by: ${esc([e.rcvName,e.rcvCnic,e.rcvMobile].filter(Boolean).join(' · '))}</span>`:''}${[['Challan',e.challan],['PSID',e.psid],['Payment date',nice(e.payDate)],['Trx ID',e.payTrx],['Paid through',e.payThrough]].filter(x=>x[1]).map(x=>`<br><span class="mute">${x[0]}: ${esc(x[1])}</span>`).join('')}${e.courierName||e.courierId?`<br><span class="mute">Courier: ${esc([e.courierName,e.courierId].filter(Boolean).join(' · '))}</span>`:''}${e.refName||e.refContact?`<br><span class="mute">Ref: ${esc([e.refName,e.refContact].filter(Boolean).join(' · '))}</span>`:''}</td><td class="txt">${esc(svcNames(e))}<br><span class="mute">${svcList(e).map(x=>esc([x.authority,x.classLevel&&'Class '+clsText(x.classLevel)].filter(Boolean).join(' · '))).join('<br>')}${e.details?'<br>'+esc(e.details):''}${e.docDate||e.docId?'<br>Document received '+(e.docDate?nice(e.docDate):'')+' '+esc([e.docCourier,e.docId].filter(Boolean).join(' · ')):''}</span></td><td class="n">${rs(num(e.total))}${billLines(e).map(([l,v])=>`<br><span class="mute">${esc(l)}: ${rs(v)}</span>`).join('')}</td><td class="n">${rs(paid(e))}</td><td class="n ${due(e)>0?'bad':'good'}">${due(e)<0?'Advance '+rs(-due(e)):rs(due(e))}</td><td><span class="pill ${esc(String(e.status).toLowerCase())}">${{Pending:'⏳ ',Completed:'✅ ',Submitted:'📤 ',Delivered:'✔ '}[e.status]||''}${esc(e.status)}</span>${quick(e)}</td><td><div class="row"><button class="alt small" data-edit="${esc(e.id)}">${admin?'Open':'View'}</button><button class="alt small" data-bill="${esc(e.id)}">Bill</button><button class="alt small" data-sell="${esc(e.id)}">Sell item</button>${delBtn('entries/'+e.id)}</div></td></tr>`).join(''));
 }
 
 function totals(from,to){
@@ -872,7 +876,7 @@ function render(){
   $('todayStats').innerHTML = ready() ? stat('Received today',d.received)+(d.refunded?stat('Refunded today',d.refunded,'bad'):'')+stat('Service profit',d.profit)+stat('Stock sold',d.sold)+stat('Expenses (with stock bought)',d.spent,'bad')+stat('Net profit',d.net,d.net<0?'bad':'good')+stat('Total balance due (all clients)',allDue,'warn') : '';
   $('todayList').innerHTML = d.E.length?entryTable(d.E):empty('No entries today. Use “Add client entry” to record the first one.');
   const byDue=(x,y)=>late(y)-late(x)||String(x.date).localeCompare(String(y.date));
-  const pend=entries.filter(e=>e.status!=='Delivered'&&e.status!=='Completed').sort(byDue), wait=entries.filter(e=>e.status==='Completed').sort(byDue);
+  const pend=entries.filter(e=>e.status!=='Delivered'&&e.status!=='Completed'&&e.status!=='Refund').sort(byDue), wait=entries.filter(e=>e.status==='Completed').sort(byDue);
   const od=pend.filter(late).length, pn=pend.filter(e=>e.status==='Pending').length, msg=pend.length+(pend.length===1?' task':' tasks')+' pending'+(pn&&pn<pend.length?' ('+pn+' not started)':'')+(od?' · '+od+' overdue':'')+(wait.length?' · '+wait.length+' completed, waiting for handover':'');
   $('pendingPanel').classList.toggle('remind',pend.length>0);
   $('pendingTitle').textContent=pend.length?'⏳ Pendings: '+pend.length+(od?' · '+od+' overdue':''):'Pendings';
@@ -881,7 +885,8 @@ function render(){
   $('doneWaitPanel').hidden=!wait.length; $('doneWaitTitle').textContent='✅ Completed, waiting for handover: '+wait.length; $('doneWaitList').innerHTML = wait.length?entryTable(wait):'';
 
   const q=$('f-q').value.trim().toLowerCase(), s=$('f-service').value, f=$('f-state').value;
-  const list=entries.filter(e=>(!q||[e.name,e.mobile,e.receipt,e.refName,e.refContact,e.cnic,e.email,e.rcvName,e.rcvCnic,e.rcvMobile,e.courierName,e.courierId,e.authority,svcLine(e),e.classLevel,e.psid,e.challan,e.payTrx,e.payThrough,e.payMobile,e.issuedBy].join(' ').toLowerCase().includes(q))&&(!s||e.service===s)&&(!f||(f==='due'?due(e)>0:f==='open'?e.status!=='Delivered':e.status===f)));
+  const list=entries.filter(e=>(!q||[e.name,e.mobile,e.receipt,e.refName,e.refContact,e.cnic,e.email,e.rcvName,e.rcvCnic,e.rcvMobile,e.courierName,e.courierId,e.authority,svcLine(e),e.classLevel,e.psid,e.challan,e.payTrx,e.payThrough,e.payMobile,e.issuedBy].join(' ').toLowerCase().includes(q))&&(!s||e.service===s)&&(!f||(f==='due'?due(e)>0:f==='open'?(e.status!=='Delivered'&&e.status!=='Refund'):e.status===f)));
+  { const rk={Pending:0,Submitted:1,Completed:2,Refund:3,Delivered:4}; list.sort((a,b)=>(rk[a.status]??1)-(rk[b.status]??1)); }
   $('recordList').innerHTML = list.length?`<p class="mute">${list.length} record(s) · ${balTxt(list.reduce((a,e)=>a+due(e),0))}</p>`+entryTable(list):empty(entries.length?'No record matches this search.':'Saved client entries will appear here.');
 
   const buys=stock.filter(r=>admin&&r.type!=='sell').map(r=>({date:r.date,createdAt:r.createdAt,category:'Stock purchase',note:r.item+' × '+r.qty+(r.party?' · '+r.party:''),amount:num(r.qty)*num(r.rate),fromStock:true}));
@@ -937,7 +942,9 @@ const SVC_LABEL={NTS:'NTS for',Admission:'Board / university',Attestation:'Attes
 const SVC_NAMES=Object.keys(AUTH).filter(k=>k!=='Degree / Sanad');
 const CLASS_OPTS='<option value="">Select class</option>'+Array.from({length:12},(_,i)=>`<option>${i+5}th</option>`).join('');
 const svcList=e=>[{service:e.service,authority:e.authority,classLevel:e.classLevel},...(Array.isArray(e.moreServices)?e.moreServices:[])];
-const svcPart=s=>[s.service,s.authority,s.classLevel].filter(Boolean).join(' - ');
+const CLSN={"5th": "Primary", "6th": "Middle", "7th": "Middle", "8th": "Middle", "9th": "Matric Part 1 (SSC-I)", "10th": "Matric Part 2 (SSC-II)", "11th": "Inter Part 1 (HSSC-I)", "12th": "Inter Part 2 (HSSC-II)", "13th": "Bachelor 1st Year (BA/BSc/BS)", "14th": "Bachelor 2nd Year (BA/BSc/BS)", "15th": "BS 3rd Year / Master 1st Year", "16th": "Master / BS Final Year (MA/MSc/BS)"};
+const clsText=c=>c?(CLSN[c]?c+' - '+CLSN[c]:c):'';
+const svcPart=s=>[s.service,s.authority,clsText(s.classLevel)].filter(Boolean).join(' - ');
 const svcLine=e=>svcList(e).map(svcPart).join(' + ');
 const svcNames=e=>svcList(e).map(s=>s.service).join(' + ');
 function rowFill(d){ const v=d.querySelector('.x-service').value; d.querySelector('.x-authL span').textContent=SVC_LABEL[v]||'';
@@ -1055,7 +1062,7 @@ function useClient(i){ const g=found[i]; if(!g||editE) return; const d=details(g
 $('e-rcvCnic').addEventListener('input',()=>{ const d=digitsOf($('e-rcvCnic').value), asReceiver=matches(d,'rcvCnic'), asClient=matches(d,'cnic');
   if(d.length===13&&d===digitsOf($('e-cnic').value)) asClient.unshift({name:$('e-name').value,mobile:$('e-mobile').value});
   autoFill({rcvName:firstOf(asReceiver,'rcvName')||firstOf(asClient,'name'),rcvMobile:format.phone(firstOf(asReceiver,'rcvMobile')||firstOf(asClient,'mobile'))}); });
-function lock(){ const ro=!!editE&&!admin; for(const el of $('entryForm').querySelectorAll('input,select')) el.disabled=ro; $('entrySave').hidden=ro; $('payForm').hidden=!admin; $('addSvc').hidden=ro; for(const b of $('moreSvc').querySelectorAll('button')) b.hidden=ro; $('refundForm').hidden=$('refHead').hidden=admin;
+function lock(){ const ro=!!editE&&!admin; { const ro2=$('e-status').querySelector('option[value=Refund]'); if(ro2){ ro2.hidden=!admin; ro2.disabled=!admin; } } for(const el of $('entryForm').querySelectorAll('input,select')) el.disabled=ro; $('entrySave').hidden=ro; $('payForm').hidden=!admin; $('addSvc').hidden=ro; for(const b of $('moreSvc').querySelectorAll('button')) b.hidden=ro; $('refundForm').hidden=$('refHead').hidden=admin;
   const st=$('e-status').value, hand=st==='Completed'||st==='Delivered'; $('handover').hidden=!hand;
   for(const k of ['rcvName','rcvCnic','rcvMobile']){ const el=$('e-'+k); el.disabled=ro||!hand; el.required=st==='Delivered'; }
   const old=entries.find(x=>x.id===editE); for(const k of ['courierName','courierId']) $('e-'+k).required=false; syncAuth(); }
@@ -1063,7 +1070,7 @@ function calc(){ const ex=getExtras(), exFee=xsum(ex,'fee'), exSvc=xsum(ex,'svcF
   const f=num($('e-fee').value)+exFee,e=entries.find(x=>x.id===editE),r=editE?(e?got(e):0):num($('e-received').value); $('calc').textContent=(ex.length?`Official fees ${rs(f)} · Service charges ${rs(num($('e-svcFee').value)+exSvc)} · `:'')+`Profit ${rs(net-f)} · ${net-r<0?'Advance (extra received) '+rs(r-net):'Balance due '+rs(net-r)}`; }
 var mgrName='', payNum='+92-343-8876768'; const payLine=()=>payNum?'Send your fee / payments on this mobile number: '+payNum+' (Easy Paisa / Jazz Cash)':'';
 const issuerName=()=>admin?'Admin':(mgrName||'Manager');
-function resetEntry(){ editE=null; autofilled={}; lookup={by:null,client:null}; $('entryForm').reset(); $('history').hidden=true; otherBox('e-courierName'); otherBox('e-payThrough'); $('e-date').value=today(); $('e-payDate').value=today(); payMob(); $('e-issuedBy').value=issuerName(); $('e-receipt').value=nextReceipt(); $('p-date').value=today(); $('rf-date').value=today(); $('p-amt').value=''; $('entryTitle').textContent='New client entry'; $('entryCancel').textContent='Clear'; $('recSec').hidden=false; $('e-svcFee').min=0; fillAuth(); setExtras([]); calc(); payments(); lock(); }
+function resetEntry(){ warnOk=''; editE=null; autofilled={}; lookup={by:null,client:null}; $('entryForm').reset(); $('history').hidden=true; otherBox('e-courierName'); otherBox('e-payThrough'); $('e-date').value=today(); $('e-payDate').value=today(); payMob(); $('e-issuedBy').value=issuerName(); $('e-receipt').value=nextReceipt(); $('p-date').value=today(); $('rf-date').value=today(); $('p-amt').value=''; $('entryTitle').textContent='New client entry'; $('entryCancel').textContent='Clear'; $('recSec').hidden=false; $('e-svcFee').min=0; fillAuth(); setExtras([]); calc(); payments(); lock(); }
 function openEntry(id){ const e=entries.find(x=>x.id===id); if(!e)return; resetEntry(); editE=id;
   for(const k of ['date','receipt','name','mobile','refName','refContact','cnic','email','rcvName','rcvCnic','rcvMobile','courierName','courierId','psid','challan','payDate','payTrx','payThrough','payMobile','issuedBy','service','details','otherLabel','status','delivery','docDate','docCourier','docId']) $('e-'+k).value=e[k]??'';
   const b=billOf(e); for(const [k] of BILL) $(BILLID[k]).value=num(b[k]); $('e-fee').value=num(b.fee)-xsum(e.moreServices||[],'fee'); $('e-svcFee').value=num(b.serviceCharge)-xsum(e.moreServices||[],'svcFee'); $('e-discount').value=num(e.discount); $('e-svcFee').min=Math.min(0,num(b.serviceCharge));
@@ -1098,6 +1105,17 @@ $('billPdf').onclick=async()=>{ const e=entries.find(x=>x.id===editE); if(!e||!d
   catch(err){ if(err.code!=='declined') toast('Bill download did not work. Try again.'); } };
 /* complete bill: every service of one client together */
 const sameClient=(a,b)=>(a.cnic&&a.cnic===b.cnic)||(a.mobile&&a.mobile===b.mobile)||(!a.cnic&&!a.mobile&&String(a.name).trim().toLowerCase()===String(b.name).trim().toLowerCase());
+const nm=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
+const samePerson=(a,b)=>(a.cnic&&b.cnic)?a.cnic===b.cnic:(nm(a.name)===nm(b.name)&&(!a.mobile||!b.mobile||a.mobile===b.mobile));
+const dupKey=x=>[x.service,String(x.authority||'').trim().toLowerCase(),x.classLevel||''].join('|');
+const dupsOf=e=>entries.filter(x=>x.id!==e.id&&x.status!=='Refund'&&dupKey(x)===dupKey(e)&&samePerson(e,x));
+function formWarn(){ const o={cnic:$('e-cnic').value.trim(),mobile:$('e-mobile').value.trim(),name:$('e-name').value.trim(),service:$('e-service').value,classLevel:$('e-classWrap').hidden?'':$('e-classLevel').value}; let au=''; try{ au=getAuth()||''; }catch(_){} o.authority=au;
+  const w=[]; if(!editE&&o.name&&au&&o.service){ const d=dupsOf({...o,id:'-'}); if(d.length) w.push('Possible duplicate: this client already has the same service ('+svcPart(o)+') in '+d.map(x=>x.receipt).join(', ')+'.'); }
+  const ed=$('e-date').value; if(ed){ if($('e-payDate').value&&$('e-payDate').value>ed&&($('e-payTrx').value||$('e-psid').value||$('e-challan').value||true)) w.push('Deposit / challan date ('+nice($('e-payDate').value)+') is later than the entry date ('+nice(ed)+'). Please check.'); }
+  return w; }
+function showWarn(){ const w=formWarn(); $('e-warn').innerHTML=w.map(x=>'⚠ '+esc(x)).join('<br>'); $('e-warn').hidden=!w.length; return w; }
+$('entryForm').addEventListener('input',showWarn); $('entryForm').addEventListener('change',showWarn);
+let warnOk='';
 const clientList=e=>entries.filter(x=>x.id===e.id||sameClient(e,x)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.receipt).localeCompare(String(b.receipt)));
 const cbSums=l=>({total:l.reduce((a,x)=>a+netTotal(x),0),got:l.reduce((a,x)=>a+paid(x),0),ref:l.reduce((a,x)=>a+refunded(x),0),bal:l.reduce((a,x)=>a+due(x),0)});
 let cbFor=null;
@@ -1136,7 +1154,7 @@ $('e-status').addEventListener('change',()=>{ if($('e-status').value==='Delivere
 $('e-service').addEventListener('change',()=>{ fillAuth(); $('e-authName').value=''; $('e-classLevel').value=''; syncAuth(); });
 $('e-authSel').addEventListener('change',()=>{ $('e-authName').value=''; $('e-classLevel').value=''; syncAuth(); });
 $('entryCancel').onclick=()=>{ const was=editE; resetEntry(); if(was) go('records'); };
-$('entryForm').onsubmit=async ev=>{ ev.preventDefault(); fmtFields();
+$('entryForm').onsubmit=async ev=>{ ev.preventDefault(); selfReceiver(); fmtFields();
   const o={}; for(const k of ['date','receipt','name','mobile','refName','refContact','cnic','email','rcvName','rcvCnic','rcvMobile','courierName','courierId','psid','challan','payDate','payTrx','payThrough','payMobile','issuedBy','service','details','status','delivery','docDate','docCourier','docId']) o[k]=$('e-'+k).value.trim();
   o.moreServices=getExtras(); o.authority=getAuth(); o.classLevel=$('e-classWrap').hidden?'':$('e-classLevel').value; o.courierName=getCourier('e-courierName'); o.payThrough=getCourier('e-payThrough'); if($('e-payMobileWrap').hidden) o.payMobile=''; calc(); o.total=num($('e-total').value); o.discount=num($('e-discount').value); for(const [k] of BILL) o[k]=num($(BILLID[k]).value); o.fee+=xsum(o.moreServices,'fee'); o.serviceCharge+=xsum(o.moreServices,'svcFee'); o.otherLabel=o.otherFee?$('e-otherLabel').value.trim():'';
   const old=entries.find(x=>x.id===editE);
@@ -1148,6 +1166,7 @@ $('entryForm').onsubmit=async ev=>{ ev.preventDefault(); fmtFields();
   if($('e-courierName').value==='Others'&&!o.courierName) return toast('Enter the courier name.');
   if(o.courierFee>0&&(!editE||num(old.courierFee)===0||old.courierName||old.courierId)&&(!o.courierName||!o.courierId)) return toast('Courier charges are entered, so enter the courier company and tracking ID.');
   if($('e-payThrough').value==='Others'&&!o.payThrough) return toast('Enter the payment method.');
+  { const w=showWarn(), k=w.join('|'); if(w.length&&warnOk!==k){ warnOk=k; return toast('Caution: '+w.join(' ')+' Press Save entry again to confirm, or correct it.'); } }
   const rec=editE?paid(old):num($('e-received').value);
   if(!editE&&lastNo===null) return toast('Receipt number is still loading. Try again.');
   o.receipt=editE?old.receipt:nextReceipt();
@@ -1173,9 +1192,11 @@ function renderTasks(){ const open=tasks.filter(t=>t.status==='Open'); $('taskBa
   $('taskAdd').hidden=!admin; const sel=$('t-entry'); if(admin&&document.activeElement!==sel){ const cur=sel.value; sel.innerHTML='<option value="">No client (general task)</option>'+entries.slice(0,300).map(e=>`<option value="${esc(e.id)}">${esc(e.receipt)} · ${esc(e.name)}</option>`).join(''); sel.value=cur; }
   $('taskNote').textContent=admin?'The manager sees these tasks and can mark them done. Only you can add, reopen or delete.':'Tasks from the admin. Do the High priority ones first, then press Mark done.';
   const t0=today(), pr={High:0,Medium:1,Low:2};
-  const list=[...tasks].sort((a,b)=>(a.status==='Open'?0:1)-(b.status==='Open'?0:1)||(a.status==='Open'?((pr[a.priority]??1)-(pr[b.priority]??1)||String(a.due||'9999').localeCompare(String(b.due||'9999'))):num(b.doneAt)-num(a.doneAt)));
+  const tfs=$('tf-state').value, tfp=$('tf-prio').value;
+  const list=tasks.filter(t=>(!tfs||t.status===tfs)&&(!tfp||t.priority===tfp)).sort((a,b)=>(a.status==='Open'?0:1)-(b.status==='Open'?0:1)||(a.status==='Open'?((pr[a.priority]??1)-(pr[b.priority]??1)||String(a.due||'9999').localeCompare(String(b.due||'9999'))):num(b.doneAt)-num(a.doneAt)));
   $('taskList').innerHTML=list.length?table('<th>Priority</th><th>Task</th><th>Due</th><th>Status</th><th></th>',list.map(t=>{ const od=t.status==='Open'&&t.due&&t.due<t0, e=entries.find(x=>x.id===t.entryId);
-    return `<tr class="${od?'overdue':''}${t.status==='Done'?' tdone':''}"><td><span class="prio ${esc(t.priority)}">${esc(t.priority)}</span></td><td class="txt"><strong>${esc(t.title)}</strong>${t.details?'<br>'+esc(t.details):''}${t.receipt?'<br><span class="mute">Client '+esc(t.receipt)+' · '+esc(t.name||'')+'</span>':''}<br><span class="mute">Added ${nice(t.date)}</span></td><td>${t.due?nice(t.due):'-'}${od?'<br><span class="bad"><strong>Overdue</strong></span>':''}</td><td>${t.status==='Done'?'<span class="good"><strong>Done</strong></span>'+(t.doneBy?'<br><span class="mute">'+esc(t.doneBy)+'</span>':''):'Open'}</td><td><div class="row">${t.status==='Open'?`<button type="button" class="ok small" data-tdone="${esc(t.id)}">Mark done</button>`:(admin?`<button type="button" class="alt small" data-treopen="${esc(t.id)}">Reopen</button>`:'')}${e?`<button type="button" class="alt small" data-edit="${esc(e.id)}">Open client</button>`:''}${delBtn('tasks/'+t.id)}</div></td></tr>`; }).join('')):empty('No tasks yet.'); }
+    return `<tr class="${od?'overdue':''}${t.status==='Done'?' tdone':''}"><td><span class="prio ${esc(t.priority)}">${esc(t.priority)}</span></td><td class="txt"><strong>${esc(t.title)}</strong>${t.details?'<br>'+esc(t.details):''}${t.receipt?'<br><span class="mute">Client '+esc(t.receipt)+' · '+esc(t.name||'')+'</span>':''}<br><span class="mute">Added ${nice(t.date)}</span></td><td>${t.due?nice(t.due):'-'}${od?'<br><span class="bad"><strong>Overdue</strong></span>':''}</td><td>${t.status==='Done'?'<span class="good"><strong>Done</strong></span>'+(t.doneBy?'<br><span class="mute">'+esc(t.doneBy)+'</span>':''):'Open'}</td><td><div class="row">${t.status==='Open'?`<button type="button" class="ok small" data-tdone="${esc(t.id)}">Mark done</button>`:(admin?`<button type="button" class="alt small" data-treopen="${esc(t.id)}">Reopen</button>`:'')}${e?`<button type="button" class="alt small" data-edit="${esc(e.id)}">Open client</button>`:''}${delBtn('tasks/'+t.id)}</div></td></tr>`; }).join('')):empty(tasks.length?'No task matches this filter.':'No tasks yet.'); }
+$('tf-state').onchange=$('tf-prio').onchange=renderTasks;
 $('taskForm').onsubmit=async ev=>{ ev.preventDefault(); if(!admin) return; const e=entries.find(x=>x.id===$('t-entry').value);
   const rec={date:today(),title:$('t-title').value.trim(),details:$('t-details').value.trim(),priority:$('t-prio').value,due:$('t-due').value,entryId:e?e.id:'',receipt:e?e.receipt:'',name:e?e.name:'',status:'Open',...stampNew()};
   if(!rec.title) return toast('Enter the task.');
@@ -1512,7 +1533,8 @@ suggest('s-party',()=>{ const sell=$('s-type').value==='sell', seen=new Set(), o
 /* names: first letter of every word is capital while typing */
 const capName=v=>v.replace(/(^|[\s\-.\/(])([a-z\u00e0-\u024f])/g,(m,p,c)=>p+c.toUpperCase());
 for(const id of ['e-name','e-refName','e-rcvName','e-courierNameOther','e-authName','s-party','s-item','x-other','m-name','m-father']){ const el=$(id); if(!el) continue;
-  el.addEventListener('input',()=>{ const v=el.value, n=capName(v); if(n!==v){ const p=el.selectionStart; el.value=n; try{ el.setSelectionRange(p,p); }catch(_){} } }); }
+  el.setAttribute('autocapitalize','words'); const fix=()=>{ const v=el.value, n=capName(v); if(n!==v){ const p=el.selectionStart; el.value=n; try{ el.setSelectionRange(p,p); }catch(_){} } };
+  for(const ev of ['input','change','blur','keyup','compositionend']) el.addEventListener(ev,fix); }
 for(const id of ['e-payTrx','e-courierId','e-docId','x-trx','rf-trx']){ const el=$(id); if(!el) continue; el.setAttribute('autocapitalize','characters');
   el.addEventListener('input',()=>{ const v=el.value, n=v.toUpperCase(); if(n!==v){ const p=el.selectionStart; el.value=n; try{ el.setSelectionRange(p,p); }catch(_){} } }); }
 for(const id of ['e-email','m-email']){ const el=$(id); if(!el) continue;
@@ -1521,7 +1543,7 @@ for(const id of ['e-refName','e-rcvName']){ const el=$(id); if(el) el.setAttribu
 function selfReceiver(){ const el=$('e-rcvName'); if(el.disabled||el.value.trim().toLowerCase()!=='self') return;
   if(!$('e-name').value.trim()){ toast('Enter the client name first, then type Self.'); return; }
   el.value=$('e-name').value.trim(); $('e-rcvCnic').value=$('e-cnic').value; $('e-rcvMobile').value=$('e-mobile').value; }
-$('e-rcvName').addEventListener('input',selfReceiver); $('e-rcvName').addEventListener('change',selfReceiver);
+for(const ev of ['input','change','blur','keyup','compositionend']) $('e-rcvName').addEventListener(ev,()=>setTimeout(selfReceiver,0));
 resetEntry(); resetExp(); resetStock(); $('r-month').click(); show();
 
 /* Supabase online mode */
@@ -1531,7 +1553,7 @@ try{ const c=JSON.parse(localStorage.getItem('am-sb')||'{}'); SB.url=PRESET.url|
 const sbHead=(extra={})=>({apikey:SB.key,Authorization:'Bearer '+(SB.tok||SB.key),'Content-Type':'application/json',...extra});
 async function sbAuth(grant,body){ const r=await fetch(SB.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.error_description||j.msg||'Login failed'),{status:r.status});
-  SB.tok=j.access_token; SB.ref=j.refresh_token; SB.exp=Date.now()+(j.expires_in||3600)*1000; SB.role=j.user?.app_metadata?.role||''; SB.email=j.user?.email||SB.email||''; try{ if(SB.ref) localStorage.setItem('am-rt',SB.ref); }catch{} return j; }
+  SB.tok=j.access_token; SB.ref=j.refresh_token; SB.exp=Date.now()+(j.expires_in||3600)*1000; SB.role=j.user?.app_metadata?.role||''; SB.email=j.user?.email||SB.email||''; try{ if(SB.ref) sessionStorage.setItem('am-rt',SB.ref); }catch{} return j; }
 async function sbFresh(){ if(SB.tok&&Date.now()>SB.exp-60000){ try{ await sbAuth('refresh_token',{refresh_token:SB.ref}); }catch{ forceOut('Your session ended. Log in again.'); throw new Error('session'); } } }
 function forceOut(m){ if(role){ logout(); } toast(m); }
 async function sbReq(method,path,body,extra){ await sbFresh();
@@ -1561,7 +1583,7 @@ function sbDb(){
   return {doc:ref,collection,bulk:commit,load,clear:()=>{ mem.clear(); sig=''; fire(); }};
 }
 const sbLoad=()=>db.load();
-function sbOut(){ try{ localStorage.removeItem('am-rt'); }catch{} clearInterval(SB.timer); const t=SB.tok; SB.tok=SB.ref=''; SB.role=''; SB.exp=0;
+function sbOut(){ try{ sessionStorage.removeItem('am-rt'); }catch{} clearInterval(SB.timer); const t=SB.tok; SB.tok=SB.ref=''; SB.role=''; SB.exp=0;
   if(t) fetch(SB.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t}}).catch(()=>{});
   db.clear(); }
 async function enterApp(restore){ if(SB.role!=='admin'&&SB.role!=='manager'){ sbOut(); return false; }
@@ -1584,8 +1606,8 @@ async function enterApp(restore){ if(SB.role!=='admin'&&SB.role!=='manager'){ sb
   applyRole(); lock(); render(); showLock();
   db.doc('config/backup').onSnapshot(x=>{ lastBackup=x.exists?String(x.data().date):''; if(!isDate(lastBackup)) lastBackup=''; remindBackup(); });
   watch('entries',v=>entries=v); watch('expenses',v=>expenses=v); watch('stock',v=>stock=v); watch('refunds',v=>refundReqs=v); watch('tasks',v=>tasks=v);
-  try{ const rt=localStorage.getItem('am-rt'); if(rt){ SB.ref=rt; await sbAuth('refresh_token',{refresh_token:rt}); await enterApp(true); } }
-  catch(e){ if(e&&(e.status===400||e.status===401||e.status===403)){ try{ localStorage.removeItem('am-rt'); }catch{} } }
+  try{ const rt=sessionStorage.getItem('am-rt'); if(rt){ SB.ref=rt; await sbAuth('refresh_token',{refresh_token:rt}); await enterApp(true); } }
+  catch(e){ if(e&&(e.status===400||e.status===401||e.status===403)){ try{ sessionStorage.removeItem('am-rt'); }catch{} } }
 })();
 })();
 </script>
