@@ -1161,11 +1161,20 @@ const evId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const mkEv=(type,note,date)=>({id:evId(),date:date||today(),type,note:note||'',by:loginName||(admin?'Admin':'Manager'),at:Date.now()});
 const evs=e=>Array.isArray(e.events)?e.events:[];
 const objOpen=e=>{ let o=false; for(const x of [...evs(e)].sort((a,b)=>String(a.date).localeCompare(String(b.date))||num(a.at)-num(b.at))){ if(x.type==='Objection raised') o=true; else if(x.type==='Objection removed') o=false; } return o; };
-const STATUS_EV={Submitted:'Submitted',Completed:'Completed',Delivered:'Dispatched / Delivered',Refund:'Refund'};
+const STATUS_EV={Submitted:'Submitted',Completed:'Completed'};
+const EV_RANK={'Entry received':0,'Fee paid':1,'Courier sent':2,'Payment received':3,'Payment moved out':3,'Submitted':4,'Objection raised':5,'Objection removed':6,'Resubmitted':7,'Completed':8,'Document received':9,'Handed over':10,'Dispatched / Delivered':10,'Refund':11,'Note':12};
 function renderEvents(){ const e=entries.find(x=>x.id===editE); $('evPanel').hidden=!e; if(!e) return; $('evForm').hidden=!admin; if(!$('ev-date').value) $('ev-date').value=today();
-  const rows=[{id:'',date:e.date,type:'Entry received',note:'',at:0,virtual:true},...evs(e)].sort((a,b)=>String(a.date).localeCompare(String(b.date))||num(a.at)-num(b.at));
-  const cls=t=>t==='Objection raised'?'bad':t==='Objection removed'||t==='Completed'||t==='Dispatched / Delivered'?'good':'';
-  $('evList').innerHTML=(objOpen(e)?'<p class="bad"><strong>⚠ An objection is still open.</strong></p>':'')+table('<th>Date</th><th>What happened</th><th>Details</th><th></th>',rows.map(r=>`<tr><td>${nice(r.date)}</td><td class="txt"><strong class="${cls(r.type)}">${esc(r.type)}</strong></td><td class="txt">${esc(r.note||'')}${r.by?'<br><span class="mute">'+esc(r.by)+'</span>':''}</td><td>${r.virtual?'':delBtn('ev/'+r.id)}</td></tr>`).join('')); }
+  const J=a=>a.filter(Boolean).join(' · '), D=[]; let n=0; const add=(date,type,note)=>{ if(date) D.push({id:'',date,type,note,at:++n,virtual:true}); };
+  add(e.date,'Entry received',J([svcLine(e),e.by&&'Added by '+e.by]));
+  add(e.payDate,'Fee paid',J([e.challan&&'Challan '+e.challan,e.psid&&'PSID '+e.psid,e.payThrough&&'Through '+e.payThrough,e.payTrx&&'Trx ID '+e.payTrx,e.payMobile&&'To '+e.payMobile]));
+  if(e.courierName||e.courierId) add(e.date,'Courier sent',J([e.courierName,e.courierId&&'Tracking '+e.courierId,num(e.courierFee)?'Charge '+rs(num(e.courierFee)):'']));
+  for(const p of (e.payments||[])) add(p.date,num(p.amount)<0?'Payment moved out':'Payment received',J([rs(Math.abs(num(p.amount))),p.through]));
+  add(e.docDate,'Document received',J([e.docCourier,e.docId&&'Tracking '+e.docId]));
+  for(const r of refunds(e)) add(r.date,'Refund',J([rs(num(r.amount)),r.note||r.reason]));
+  if(e.status==='Delivered') add(e.delivery||e.date,'Handed over',J([e.rcvName&&'Received by '+e.rcvName,e.rcvCnic&&'CNIC '+e.rcvCnic,e.rcvMobile&&'Mobile '+e.rcvMobile]));
+  const rows=[...D,...evs(e)].sort((a,b)=>String(a.date).localeCompare(String(b.date))||((EV_RANK[a.type]??12)-(EV_RANK[b.type]??12))||num(a.at)-num(b.at));
+  const cls=t=>t==='Objection raised'||t==='Refund'?'bad':t==='Objection removed'||t==='Completed'||t==='Dispatched / Delivered'||t==='Handed over'?'good':'';
+  $('evList').innerHTML=(objOpen(e)?'<p class="bad"><strong>⚠ An objection is still open.</strong></p>':'')+table('<th>Date</th><th>What happened</th><th>Details</th><th></th>',rows.map(r=>`<tr><td>${nice(r.date)}</td><td class="txt"><strong class="${cls(r.type)}">${esc(r.type)}</strong></td><td class="txt">${esc(r.note||'')}${r.by?'<br><span class="mute">'+esc(r.by)+'</span>':''}</td><td>${r.virtual?'<span class="mute">auto</span>':delBtn('ev/'+r.id)}</td></tr>`).join('')); }
 $('evForm').onsubmit=async ev=>{ ev.preventDefault(); if(!admin) return; const e=entries.find(x=>x.id===editE); if(!e) return;
   const rec=mkEv($('ev-type').value,$('ev-note').value.trim(),$('ev-date').value);
   if(await write(()=>db.collection('entries').doc(e.id).update({events:[...evs(e),rec]}),'Added to the client history')) $('ev-note').value=''; };
@@ -1193,7 +1202,7 @@ $('entryForm').onsubmit=async ev=>{ ev.preventDefault(); selfReceiver(); fmtFiel
   if(!editE&&lastNo===null) return toast('Receipt number is still loading. Try again.');
   o.receipt=editE?old.receipt:nextReceipt();
   o.payments=editE?(old.payments||[]):(rec>0?[{date:o.date,amount:rec}]:[]);
-  o.events=[...evs(old||{})]; if(old?old.status!==o.status:o.status!=='Pending'){ if(STATUS_EV[o.status]) o.events.push(mkEv(STATUS_EV[o.status],'')); }
+  o.events=[...evs(old||{})]; if(old?old.status!==o.status:o.status!=='Pending'){ if(STATUS_EV[o.status]) o.events.push(mkEv(STATUS_EV[o.status],({Submitted:[o.challan&&'Challan '+o.challan,o.psid&&'PSID '+o.psid,o.payTrx&&'Trx ID '+o.payTrx].filter(Boolean).join(' · '),Delivered:[o.rcvName&&'Received by '+o.rcvName,o.rcvCnic,o.rcvMobile].filter(Boolean).join(' · ')})[o.status]||'')); }
   o.createdAt=old?.createdAt??Date.now(); o.by=old?(old.by??''):(admin?'Admin':'Manager'); Object.assign(o,old?stampOld(old):stampNew());
   const id=editE;
   if(await write(()=>(id?db.collection('entries').doc(id):db.collection('entries').doc()).set(o),'Entry '+o.receipt+' saved', !id)){ if(!id) await keepNumber(receiptNo(o.receipt)); resetEntry(); go(id?'records':'today'); }
