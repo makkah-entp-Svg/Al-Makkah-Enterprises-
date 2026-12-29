@@ -310,8 +310,11 @@ input[readonly]{background:var(--line);cursor:default}
     <label>Landlord / rent details<input id="sh-landlord" autocomplete="off" placeholder=""></label>
     <label>NTN / registration number<input id="sh-ntn" autocomplete="off" placeholder=""></label>
     <label class="wide">Shop address<input id="sh-address" autocomplete="off" placeholder="Opposite GDC Dadyal, Mirpur AJK"></label>
+    <label class="wide">GPS coordinates (latitude, longitude)<span class="row"><input id="sh-gps" inputmode="decimal" autocomplete="off" placeholder="33.1234, 73.7654" style="flex:1;min-width:12rem"><button type="button" id="gpsGet">Use my location</button><a id="gpsMap" target="_blank" rel="noopener" hidden>View on map</a></span></label>
     <label class="wide">Easy Paisa / Jazz Cash number (printed on every bill as the payment number)<input id="m-payNum" type="tel" inputmode="tel" autocomplete="off" placeholder="+92-300-0000000"></label>
     <label class="wide">Other details<textarea id="sh-notes" rows="3" placeholder="Anything else about the shop"></textarea></label>
+    <div class="wide" id="sh-extra"></div>
+    <div class="row wide"><button type="button" id="shAdd">+ Add information</button></div>
     <div class="row wide"><button type="submit">Save shop profile</button></div>
   </form></div>
 </section>
@@ -1094,8 +1097,10 @@ function lock(){ const ro=!!editE&&!admin; { const ro2=$('e-status').querySelect
   const old=entries.find(x=>x.id===editE); for(const k of ['courierName','courierId']) $('e-'+k).required=false; syncAuth(); }
 function calc(){ const ex=getExtras(), exFee=xsum(ex,'fee'), exSvc=xsum(ex,'svcFee'); const t=Object.values(BILLID).reduce((a,id)=>a+num($(id).value),0)+exFee+exSvc; const d=num($('e-discount').value), net=t-d; $('e-total').value=net; $('e-discPct').value=pct(d,t); $('e-otherLabel').required=num($('e-otherFee').value)>0;
   const f=num($('e-fee').value)+exFee,e=entries.find(x=>x.id===editE),r=editE?(e?got(e):0):num($('e-received').value); $('calc').textContent=(ex.length?`Official fees ${rs(f)} · Service charges ${rs(num($('e-svcFee').value)+exSvc)} · `:'')+`Profit ${rs(net-f)} · ${net-r<0?'Advance (extra received) '+rs(r-net):'Balance due '+rs(net-r)}`; }
-var shop={}; const SHOP_F=['name','owner','phone','email','plot','elec','elecRef','gas','water','landlord','ntn','address','notes'];
-const fillShop=()=>{ for(const k of SHOP_F){ const el=$('sh-'+k); if(el&&document.activeElement!==el) el.value=shop[k]??''; } if(document.activeElement!==$('m-payNum')) $('m-payNum').value=payNum||''; $('shopMsg').textContent=shop.updatedAt?'Last saved '+savedText(shop.updatedAt)+(shop.updatedBy?' by '+shop.updatedBy:''):'Not saved yet. Only the admin can see this page.'; };
+var shop={}; const SHOP_F=['name','owner','phone','email','plot','elec','elecRef','gas','water','landlord','ntn','address','gps','notes'];
+const shRow=(l='',v='')=>`<div class="row shx" style="margin:.3rem 0"><input class="shx-l" placeholder="Title (e.g. Rent due date)" value="${esc(l)}" style="flex:1;min-width:9rem"><input class="shx-v" placeholder="Details" value="${esc(v)}" style="flex:2;min-width:12rem"><button type="button" class="shx-del" title="Remove">×</button></div>`;
+const gpsLink=()=>{ const v=($('sh-gps').value||'').trim(), a=$('gpsMap'); a.hidden=!/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(v); if(!a.hidden) a.href='https://www.google.com/maps?q='+encodeURIComponent(v.replace(/\s+/g,'')); };
+const fillShop=()=>{ for(const k of SHOP_F){ const el=$('sh-'+k); if(el&&document.activeElement!==el) el.value=shop[k]??''; } if(document.activeElement!==$('m-payNum')) $('m-payNum').value=payNum||''; { const box=$('sh-extra'); if(!box.contains(document.activeElement)) box.innerHTML=(shop.extra||[]).map(x=>shRow(x.label,x.value)).join(''); } gpsLink(); $('shopMsg').textContent=shop.updatedAt?'Last saved '+savedText(shop.updatedAt)+(shop.updatedBy?' by '+shop.updatedBy:''):'Not saved yet. Only the admin can see this page.'; };
 var mgrName='', payNum='+92-343-8876768'; const payLine=()=>payNum?'Send your fee / payments on this mobile number: '+payNum+' (Easy Paisa / Jazz Cash)':'';
 const issuerName=()=>admin?'Admin':(mgrName||'Manager');
 function resetEntry(){ warnOk=''; editE=null; autofilled={}; lookup={by:null,client:null}; $('entryForm').reset(); $('history').hidden=true; otherBox('e-courierName'); otherBox('e-payThrough'); $('e-date').value=today(); $('e-payDate').value=today(); payMob(); $('e-issuedBy').value=issuerName(); $('e-receipt').value=nextReceipt(); $('p-date').value=today(); $('rf-date').value=today(); $('p-amt').value=''; $('entryTitle').textContent='New client entry'; $('entryCancel').textContent='Clear'; $('recSec').hidden=false; $('e-svcFee').min=0; fillAuth(); setExtras([]); calc(); payments(); lock(); }
@@ -1557,8 +1562,12 @@ $('mgrForm').addEventListener('submit',async ev=>{ ev.preventDefault(); if(!admi
   for(const [k] of PROF_IMGS) if(prof[k]) o[k]=prof[k];
   o.updatedAt=Date.now(); o.updatedBy=loginName||'Admin';
   try{ await P().set(o); await db.doc('config/managerName').set({name:o.name}); mgrName=o.name; prof=o; $('mgrMsg').textContent='Last saved '+savedText(o.updatedAt)+' by '+o.updatedBy; toast('Manager profile saved'); }catch(_){ toast('Not saved. Check your connection and try again.'); } });
+$('shAdd').onclick=()=>{ $('sh-extra').insertAdjacentHTML('beforeend',shRow()); $('sh-extra').lastElementChild.querySelector('.shx-l').focus(); };
+$('sh-extra').addEventListener('click',ev=>{ const b=ev.target.closest('.shx-del'); if(b) b.closest('.shx').remove(); });
+$('sh-gps').addEventListener('input',gpsLink);
+$('gpsGet').onclick=()=>{ if(!navigator.geolocation) return toast('This browser cannot give a location. Type the coordinates instead.'); toast('Getting location…'); navigator.geolocation.getCurrentPosition(pos=>{ $('sh-gps').value=pos.coords.latitude.toFixed(6)+', '+pos.coords.longitude.toFixed(6); gpsLink(); toast('Location filled. Press Save shop profile.'); },()=>toast('Location was not allowed. Type the coordinates instead.'),{enableHighAccuracy:true,timeout:15000}); };
 $('shopForm').addEventListener('submit',async ev=>{ ev.preventDefault(); if(!admin) return toast('Only the admin can save the shop profile.');
-  const o={}; for(const k of SHOP_F) o[k]=$('sh-'+k).value.trim(); o.updatedAt=Date.now(); o.updatedBy=loginName||'Admin'; const pn=$('m-payNum').value.trim();
+  const o={}; for(const k of SHOP_F) o[k]=$('sh-'+k).value.trim(); o.extra=[...document.querySelectorAll('#sh-extra .shx')].map(r=>({label:r.querySelector('.shx-l').value.trim(),value:r.querySelector('.shx-v').value.trim()})).filter(x=>x.label||x.value); o.updatedAt=Date.now(); o.updatedBy=loginName||'Admin'; const pn=$('m-payNum').value.trim();
   try{ await db.doc('config/shopProfile').set(o); await db.doc('config/payNumber').set({number:pn}); payNum=pn; shop=o; fillShop(); toast('Shop profile saved'); }catch(_){ toast('Not saved. Check your connection and try again.'); } });
 /* where a record came from: who saved it, on which device, and when */
 let loginName='', deviceName=''; try{ deviceName=localStorage.getItem('am-device')||''; }catch(_){}
