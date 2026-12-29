@@ -270,6 +270,8 @@ input[readonly]{background:var(--line);cursor:default}
     <label id="s-discWrap">Discount (Rs)<input type="number" min="0" step="1" id="s-discount" value="0"></label>
     <label id="s-pctWrap">Discount % (automatic)<input id="s-discPct" readonly></label>
     <label>Total (Rs, automatic)<input id="s-total" readonly></label>
+    <label id="s-paidWrap">Paid now (Rs)<input type="number" min="0" step="0.01" id="s-paid"></label>
+    <label id="s-remWrap">Remaining to pay (Rs, automatic)<input id="s-rem" readonly></label>
     <label><span id="s-partyLabel">Bought from (optional)</span><input id="s-party" autocomplete="off"></label>
     <label>Remarks<input id="s-note"></label>
     <div class="wide mute" id="s-info" role="status"></div>
@@ -845,6 +847,7 @@ function totals(from,to){
 }
 
 const stockAmt=r=>num(r.qty)*num(r.rate)-num(r.discount);
+const paidOf=r=>r.paid===undefined?stockAmt(r):Math.min(num(r.paid),stockAmt(r)), owed=r=>r.type==='sell'?0:Math.max(0,Math.round((stockAmt(r)-paidOf(r))*100)/100);
 /* stock: average cost method, worked out in date order */
 const itemKey=v=>String(v??'').trim().toLowerCase().replace(/\s+/g,' ');
 function ledger(list){ const items=new Map(), profit=new Map(); let short=null;
@@ -859,10 +862,11 @@ function ledger(list){ const items=new Map(), profit=new Map(); let short=null;
 function renderStock(){ const L=ledger(stock), items=[...L.items.values()].sort((a,b)=>a.name.localeCompare(b.name));
   const price=i=>{ const v=sellingRate(itemKey(i.name)); return v===null?'-':'Rs '+v.toLocaleString('en-PK'); };
   const cols=[['Item',i=>esc(i.name),'txt'],['Selling rate',price,'n'],['In hand',i=>i.qty,'n'],...(admin?[['Bought',i=>i.bought,'n'],['Sold',i=>i.sold,'n'],['Average cost',i=>i.qty>0?rs(i.value/i.qty):'-','n'],['Stock value',i=>rs(Math.max(0,i.value)),'n'],['Profit on sales',i=>rs(i.profit),'n']]:[])];
-  $('stockSummary').innerHTML=items.length?table(cols.map(c=>`<th class="${c[2]}">${c[0]}</th>`).join(''),items.map(i=>'<tr>'+cols.map(c=>`<td class="${c[2]}">${c[1](i)}</td>`).join('')+'</tr>').join('')):empty('No stock yet. The admin records a purchase first.');
+  const owing=admin?stock.reduce((a,r)=>a+owed(r),0):0;
+  $('stockSummary').innerHTML=(owing>0?`<p class="bad"><strong>Owed to suppliers: ${rs(owing)}</strong></p>`:'')+(items.length?table(cols.map(c=>`<th class="${c[2]}">${c[0]}</th>`).join(''),items.map(i=>'<tr>'+cols.map(c=>`<td class="${c[2]}">${c[1](i)}</td>`).join('')+'</tr>').join('')):empty('No stock yet. The admin records a purchase first.'));
   const shown=admin?stock:stock.filter(r=>r.type==='sell');
   $('stockList').innerHTML=shown.length?table('<th>Date</th><th>Buy / Sell</th><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Total</th><th>From / To</th><th>Remarks</th><th></th>',
-    shown.map(r=>`<tr><td>${nice(r.date)}${srcLine(r)}</td><td>${r.type==='sell'?'Sell':'Buy'}</td><td class="txt">${esc(r.item)}</td><td class="n">${num(r.qty)}</td><td class="n">${num(r.rate).toLocaleString('en-PK')}</td><td class="n">${rs(stockAmt(r))}${num(r.discount)?`<br><span class="mute">Discount ${rs(num(r.discount))} (${pct(num(r.discount),num(r.qty)*num(r.rate))})</span>`:''}</td><td class="txt">${esc(r.party)}${r.clientReceipt?'<br><span class="mute">Client '+esc(r.clientReceipt)+'</span>':''}</td><td class="txt">${esc(r.note)}</td><td>${admin?delBtn('stock/'+r.id):esc(r.by)}</td></tr>`).join('')):empty('Saved records will appear here.');
+    shown.map(r=>`<tr><td>${nice(r.date)}${srcLine(r)}</td><td>${r.type==='sell'?'Sell':'Buy'}</td><td class="txt">${esc(r.item)}</td><td class="n">${num(r.qty)}</td><td class="n">${num(r.rate).toLocaleString('en-PK')}</td><td class="n">${rs(stockAmt(r))}${r.type!=='sell'&&owed(r)>0?`<br><span class="mute">Paid ${rs(paidOf(r))}</span><br><strong class="bad">Remaining ${rs(owed(r))}</strong>${admin?`<br><span data-spayBox="${esc(r.id)}"><button type="button" class="alt" data-spay="${esc(r.id)}">Pay</button></span>`:''}`:''}${num(r.discount)?`<br><span class="mute">Discount ${rs(num(r.discount))} (${pct(num(r.discount),num(r.qty)*num(r.rate))})</span>`:''}</td><td class="txt">${esc(r.party)}${r.clientReceipt?'<br><span class="mute">Client '+esc(r.clientReceipt)+'</span>':''}</td><td class="txt">${esc(r.note)}</td><td>${admin?delBtn('stock/'+r.id):esc(r.by)}</td></tr>`).join('')):empty('Saved records will appear here.');
   const from=$('r-from').value, to=$('r-to').value, R=stock.filter(r=>(!from||r.date>=from)&&(!to||r.date<=to));
   const sum=t=>R.filter(r=>r.type===t).reduce((a,r)=>a+stockAmt(r),0), gain=R.reduce((a,r)=>a+(L.profit.get(r.id)||0),0);
   $('repStock').innerHTML=R.length?table('<th>Item</th><th class="n">Amount</th>',(admin?[['Stock bought',sum('buy')],['Stock sold',sum('sell')],['Profit on stock sold (by average cost)',gain]]:[['Stock sold',sum('sell')]]).map(([l,v])=>`<tr><td class="txt">${l}</td><td class="n">${rs(v)}</td></tr>`).join('')):empty('No stock buying or selling in these dates.');
@@ -883,10 +887,17 @@ function stockInfo(){ const sell=$('s-type').value==='sell', it=ledger(stock).it
   $('s-discWrap').hidden=$('s-pctWrap').hidden=!(sell&&admin);
   const gross=num($('s-qty').value)*num($('s-rate').value), d=sell&&admin?num($('s-discount').value):0;
   $('s-discPct').value=pct(d,gross); $('s-total').value=Math.round((gross-d)*100)/100;
+  $('s-paidWrap').hidden=$('s-remWrap').hidden=sell; if(!sell){ if(!paidTouched) $('s-paid').value=$('s-total').value; $('s-rem').value=Math.max(0,Math.round(($('s-total').value-num($('s-paid').value))*100)/100); }
   $('s-info').textContent=!$('s-item').value.trim()?'':it?`In hand: ${it.qty}${admin&&it.qty>0?' · average cost '+rs(it.value/it.qty):''}${sell&&!admin&&!autoRate?' · selling rate not set, ask the admin':''}`:sell?'This item has not been bought yet.':'New item.'; }
-let sellFor=null;
-function resetStock(){ sellFor=null; $('stockForm').reset(); autoRate=''; $('s-type').options[0].disabled=!admin; $('s-type').value=admin?'buy':'sell'; $('s-date').value=today(); stockInfo(); }
+let sellFor=null, paidTouched=false;
+$('s-paid').addEventListener('input',()=>{ paidTouched=true; });
+function resetStock(){ sellFor=null; paidTouched=false; $('stockForm').reset(); autoRate=''; $('s-type').options[0].disabled=!admin; $('s-type').value=admin?'buy':'sell'; $('s-date').value=today(); stockInfo(); }
 $('stockForm').addEventListener('input',stockInfo);
+$('stockList').addEventListener('click',async ev=>{ const b=ev.target.closest('[data-spay],[data-spayok]'); if(!b||!admin) return;
+  if(b.dataset.spay){ b.parentElement.innerHTML=`<input type="number" min="1" step="0.01" class="spay-amt" style="width:7rem" placeholder="Amount"> <button type="button" data-spayok="${esc(b.dataset.spay)}">Save</button>`; b.parentElement?.querySelector?.('input')?.focus(); return; }
+  const id=b.dataset.spayok, r=stock.find(x=>x.id===id), a=num(b.parentElement.querySelector('.spay-amt').value); if(!r) return;
+  if(a<=0||a>owed(r)) return fail(b.parentElement.querySelector('.spay-amt'),'Enter an amount up to the remaining '+rs(owed(r))+'.');
+  await write(()=>db.collection('stock').doc(id).update({paid:paidOf(r)+a,lastPaid:today()}),'Payment saved'); });
 $('s-type').addEventListener('change',()=>{ $('s-rate').value=''; autoRate=''; stockInfo(); });
 $('stockCancel').onclick=resetStock;
 $('stockForm').onsubmit=async ev=>{ ev.preventDefault();
@@ -896,7 +907,7 @@ $('stockForm').onsubmit=async ev=>{ ev.preventDefault();
   if(o.type==='sell'&&sellFor&&o.party===sellFor.name){ o.clientId=sellFor.id; o.clientReceipt=sellFor.receipt; }
   o.discount=o.type==='sell'&&admin?num($('s-discount').value):0;
   if(o.discount>o.qty*o.rate) return fail('s-discount','Discount is more than the sale.');
-  if(o.type!=='sell') o.sellRate=num($('s-sellRate').value);
+  if(o.type!=='sell'){ o.sellRate=num($('s-sellRate').value); o.paid=num($('s-paid').value); if(o.paid>stockAmt(o)) return fail('s-paid','Paid amount is more than the total of '+rs(stockAmt(o))+'.'); }
   const known=ledger(stock).items.get(itemKey(o.item)); if(known) o.item=known.name;
   const short=ledger([...stock,{...o,id:'new'}]).short;
   if(o.type==='sell'&&short&&short.key===itemKey(o.item)) return fail('s-qty','Not enough stock of '+short.name+' on '+nice(short.date)+'. In hand then: '+Math.max(0,short.have)+'.');
