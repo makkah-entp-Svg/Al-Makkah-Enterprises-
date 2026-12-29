@@ -891,15 +891,15 @@ $('s-type').addEventListener('change',()=>{ $('s-rate').value=''; autoRate=''; s
 $('stockCancel').onclick=resetStock;
 $('stockForm').onsubmit=async ev=>{ ev.preventDefault();
   const o={type:$('s-type').value,date:$('s-date').value,item:$('s-item').value.trim().replace(/\s+/g,' '),qty:num($('s-qty').value),rate:num($('s-rate').value),party:$('s-party').value.trim(),note:$('s-note').value.trim(),createdAt:Date.now(),by:admin?'Admin':'Manager',...stampNew()};
-  if(!o.item) return toast('Enter the item name.');
+  if(!o.item) return fail('s-item','Enter the item name.');
   if(!admin){ const v=sellingRate(itemKey(o.item)); if(o.type!=='sell') return toast('Only the admin can buy stock.'); if(v===null) return toast('Selling rate is not set. Ask the admin.'); o.rate=v; }
   if(o.type==='sell'&&sellFor&&o.party===sellFor.name){ o.clientId=sellFor.id; o.clientReceipt=sellFor.receipt; }
   o.discount=o.type==='sell'&&admin?num($('s-discount').value):0;
-  if(o.discount>o.qty*o.rate) return toast('Discount is more than the sale.');
+  if(o.discount>o.qty*o.rate) return fail('s-discount','Discount is more than the sale.');
   if(o.type!=='sell') o.sellRate=num($('s-sellRate').value);
   const known=ledger(stock).items.get(itemKey(o.item)); if(known) o.item=known.name;
   const short=ledger([...stock,{...o,id:'new'}]).short;
-  if(o.type==='sell'&&short&&short.key===itemKey(o.item)) return toast('Not enough stock of '+short.name+' on '+nice(short.date)+'. In hand then: '+Math.max(0,short.have)+'.');
+  if(o.type==='sell'&&short&&short.key===itemKey(o.item)) return fail('s-qty','Not enough stock of '+short.name+' on '+nice(short.date)+'. In hand then: '+Math.max(0,short.have)+'.');
   if(await write(()=>db.collection('stock').doc().set(o),o.type==='sell'?'Sale saved':'Purchase saved',true)) resetStock();
 };
 
@@ -1281,11 +1281,11 @@ function advBox(e){ if(!admin||due(e)>=0) return '';
   const same=entries.filter(x=>x.id!==e.id&&due(x)>0&&((x.cnic&&x.cnic===e.cnic)||(x.mobile&&x.mobile===e.mobile)));
   return `<div class="panel" style="margin:10px 0"><strong>Advance of ${rs(-due(e))}</strong><p class="mute" style="margin:4px 0">The client paid more than this bill. Move the extra money to another service of the same client.</p>`+(same.length?`<div class="row"><select id="advTo">${same.map(x=>`<option value="${esc(x.id)}">${esc(x.receipt)} · ${esc(svcNames(x))} · balance ${rs(due(x))}</option>`).join('')}</select><input type="number" id="advAmt" min="1" step="1" value="${Math.min(-due(e),due(same[0]))}"><button type="button" class="alt" id="advMove">Move advance</button></div>`:'<p class="mute">No other unpaid entry of this client yet. When you add the next service, move the advance here.</p>')+'</div>'; }
 document.addEventListener('click',async ev=>{ if(ev.target.id!=='advMove'||!admin) return; const e=entries.find(x=>x.id===editE), t=entries.find(x=>x.id===$('advTo')?.value); if(!e||!t) return;
-  const a=num($('advAmt').value); if(a<=0||a>-due(e)) return toast('Move at most the advance of '+rs(-due(e))+'.'); if(a>due(t)) return toast('That entry only needs '+rs(due(t))+'.');
+  const a=num($('advAmt').value); if(a<=0||a>-due(e)) return fail('advAmt','Move at most the advance of '+rs(-due(e))+'.'); if(a>due(t)) return fail('advAmt','That entry only needs '+rs(due(t))+'.');
   const d=today();
   await write(async()=>{ await db.collection('entries').doc(e.id).update({payments:[...(e.payments||[]),{date:d,amount:-a,through:'Advance moved to '+t.receipt}]}); await db.collection('entries').doc(t.id).update({payments:[...(t.payments||[]),{date:d,amount:a,through:'Advance from '+e.receipt}]}); },'Advance moved to '+t.receipt); });
 $('payForm').onsubmit=async ev=>{ ev.preventDefault(); const e=entries.find(x=>x.id===editE); if(!e)return;
-  const a=num($('p-amt').value); if(a<=0) return toast('Enter the amount.');
+  const a=num($('p-amt').value); if(a<=0) return fail('p-amt','Enter the amount.');
   if(await write(()=>db.collection('entries').doc(e.id).update({payments:[...(e.payments||[]),{date:$('p-date').value,amount:a}]}),'Payment added')) $('p-amt').value='';
 };
 
@@ -1313,9 +1313,9 @@ function resetExp(){ editX=null; xSrc=null; xAmtAuto=false; $('xfound').hidden=t
 $('expCancel').onclick=resetExp;
 $('expForm').onsubmit=async ev=>{ ev.preventDefault(); const old=expenses.find(x=>x.id===editX), id=editX;
   const o={date:$('x-date').value,category:$('x-cat').value,amount:num($('x-amt').value),note:$('x-note').value.trim(),other:$('x-cat').value==='Other'?$('x-other').value.trim():'',trx:$('x-trx').value.trim(),courier:getCourier('x-courier'),receipt:xSrc?xSrc.receipt:(old?.receipt??''),createdAt:old?.createdAt??Date.now(),by:old?(old.by??''):(admin?'Admin':'Manager'),...(old?stampOld(old):stampNew())};
-  if(o.category==='Other'&&!o.other) return toast('Enter the expense details.');
-  if($('x-courier').value==='Others'&&!o.courier) return toast('Enter the courier name.');
-  if(o.category==='Courier'&&(!o.trx||!o.courier)) return toast('Enter the courier company and Trx ID.');
+  if(o.category==='Other'&&!o.other) return fail('x-other','Enter the expense details.');
+  if($('x-courier').value==='Others'&&!o.courier) return fail('x-courierOther','Enter the courier name.');
+  if(o.category==='Courier'&&(!o.trx||!o.courier)) return fail(!o.courier?'x-courier':'x-trx','Enter the courier company and Trx ID.');
   if(await write(()=>(id?db.collection('expenses').doc(id):db.collection('expenses').doc()).set(o),'Expense saved', !id)) resetExp();
 };
 
