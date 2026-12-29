@@ -190,6 +190,7 @@ input[readonly]{background:var(--line);cursor:default}
       <label>Courier company<select id="e-courierName"><option value="">Select courier</option><option>Pakistan Post</option><option>TCS</option><option>Leopard Courier</option><option>Others</option></select></label>
       <label id="e-courierNameOtherWrap" hidden>Other courier name<input id="e-courierNameOther"></label>
       <label>Courier Trx / tracking ID<input id="e-courierId"></label>
+      <label>Dispatch date (optional)<input type="date" id="e-courierDate"></label>
     </fieldset>
     <fieldset class="wide sec c-rec" id="recSec"><legend>Amount received</legend>
     <label id="recWrap">Received now (Rs)<input type="number" min="0" step="1" id="e-received" value="0" required></label>
@@ -1105,7 +1106,7 @@ var mgrName='', payNum='+92-343-8876768'; const payLine=()=>payNum?'Send your fe
 const issuerName=()=>admin?'Admin':(mgrName||'Manager');
 function resetEntry(){ warnOk=''; editE=null; autofilled={}; lookup={by:null,client:null}; $('entryForm').reset(); $('history').hidden=true; otherBox('e-courierName'); otherBox('e-payThrough'); $('e-date').value=today(); $('e-payDate').value=today(); payMob(); $('e-issuedBy').value=issuerName(); $('e-receipt').value=nextReceipt(); $('p-date').value=today(); $('rf-date').value=today(); $('p-amt').value=''; $('entryTitle').textContent='New client entry'; $('entryCancel').textContent='Clear'; $('recSec').hidden=false; $('e-svcFee').min=0; fillAuth(); setExtras([]); calc(); payments(); lock(); }
 function openEntry(id){ const e=entries.find(x=>x.id===id); if(!e)return; resetEntry(); editE=id;
-  for(const k of ['date','receipt','name','mobile','refName','refContact','cnic','email','rcvName','rcvCnic','rcvMobile','courierName','courierId','psid','challan','payDate','payTrx','payThrough','payMobile','issuedBy','service','details','otherLabel','status','delivery','docDate','docCourier','docId']) $('e-'+k).value=e[k]??'';
+  for(const k of ['date','receipt','name','mobile','refName','refContact','cnic','email','rcvName','rcvCnic','rcvMobile','courierName','courierId','courierDate','psid','challan','payDate','payTrx','payThrough','payMobile','issuedBy','service','details','otherLabel','status','delivery','docDate','docCourier','docId']) $('e-'+k).value=e[k]??'';
   const b=billOf(e); for(const [k] of BILL) $(BILLID[k]).value=num(b[k]); $('e-fee').value=num(b.fee)-xsum(e.moreServices||[],'fee'); $('e-svcFee').value=num(b.serviceCharge)-xsum(e.moreServices||[],'svcFee'); $('e-discount').value=num(e.discount); $('e-svcFee').min=Math.min(0,num(b.serviceCharge));
   fillAuth();
   setCourier('e-courierName',e.courierName); setPayThrough(e.payThrough); setAuth(e.authority); $('e-classLevel').value=e.classLevel??''; setExtras(e.moreServices); fmtFields(); $('recSec').hidden=true; $('e-received').value=0; $('entryTitle').textContent='Entry '+e.receipt+' — '+e.name; $('entryCancel').textContent='Close'; calc(); payments(); lock(); lookup={by:e.cnic?'cnic':e.mobile?'mobile':null,client:null}; showHistory(); go('entry'); }
@@ -1124,7 +1125,7 @@ function billCanvas(e){ const W=1240,H=1754,M=80,c=document.createElement('canva
   const lw=520, lh=(LOGO.complete&&LOGO.naturalWidth)?Math.round(lw*LOGO.naturalHeight/LOGO.naturalWidth):0; if(lh) g.drawImage(LOGO,(W-lw)/2,36,lw,lh);
   let hy=36+lh+58; text('Al-Makkah Enterprises',W/2,hy,50,true,'center'); hy+=42; text('Admissions · Attestation · Verification · Degree · Sanad (Certificates)',W/2,hy,26,false,'center'); hy+=72; text('BILL / RECEIPT',W/2,hy,36,true,'center'); hy+=26; line(hy,4);
   let y=hy+58;
-  for(const [l,v] of [['Receipt no.',e.receipt],['Date',nice(e.date)],['Client name',e.name],['Mobile',e.mobile],['Service',svcLine(e)],['Courier',[e.courierName,e.courierId].filter(Boolean).join(' - ')]]){ if(!v) continue; text(l,M,y,30,true); text(String(v),M+250,y,30,false,'left',W-2*M-250); y+=46; }
+  for(const [l,v] of [['Receipt no.',e.receipt],['Date',nice(e.date)],['Client name',e.name],['Mobile',e.mobile],['Service',svcLine(e)],['Courier',[e.courierName,e.courierId,e.courierDate&&'Dispatched '+nice(e.courierDate)].filter(Boolean).join(' - ')]]){ if(!v) continue; text(l,M,y,30,true); text(String(v),M+250,y,30,false,'left',W-2*M-250); y+=46; }
   y+=20; line(y); y+=50; text('Item',M,y,30,true); text('Amount',W-M,y,30,true,'right'); y+=24; line(y); y+=56;
   { const bl=billLines(e), st=Math.max(34,Math.min(56,Math.floor((H-660-y)/Math.max(1,bl.length)))); for(const [l,v] of bl){ text(l,M,y,32,false,'left',700); text(rs(v),W-M,y,32,false,'right'); y+=st; } }
   y-=20; line(y,4); y+=60;
@@ -1192,7 +1193,7 @@ function renderEvents(){ const e=entries.find(x=>x.id===editE); $('evPanel').hid
   const J=a=>a.filter(Boolean).join(' · '), D=[]; let n=0; const add=(date,type,note)=>{ if(date) D.push({id:'',date,type,note,at:++n,virtual:true}); };
   add(e.date,'Entry received',J([svcLine(e),e.by&&'Added by '+e.by]));
   add(e.payDate,'Fee paid',J([e.challan&&'Challan '+e.challan,e.psid&&'PSID '+e.psid,e.payThrough&&'Through '+e.payThrough,e.payTrx&&'Trx ID '+e.payTrx,e.payMobile&&'To '+e.payMobile]));
-  if(e.courierName||e.courierId) add(e.date,'Courier sent',J([e.courierName,e.courierId&&'Tracking '+e.courierId,num(e.courierFee)?'Charge '+rs(num(e.courierFee)):'']));
+  if(e.courierName||e.courierId) add(e.courierDate||e.date,'Courier sent',J([e.courierName,e.courierId&&'Tracking '+e.courierId,num(e.courierFee)?'Charge '+rs(num(e.courierFee)):'']));
   for(const p of (e.payments||[])) add(p.date,num(p.amount)<0?'Payment moved out':'Payment received',J([rs(Math.abs(num(p.amount))),p.through]));
   add(e.docDate,'Document received',J([e.docCourier,e.docId&&'Tracking '+e.docId]));
   for(const r of refunds(e)) add(r.date,'Refund',J([rs(num(r.amount)),r.note||r.reason]));
@@ -1211,7 +1212,7 @@ $('e-service').addEventListener('change',()=>{ fillAuth(); $('e-authName').value
 $('e-authSel').addEventListener('change',()=>{ $('e-authName').value=''; $('e-classLevel').value=''; syncAuth(); });
 $('entryCancel').onclick=()=>{ const was=editE; resetEntry(); if(was) go('records'); };
 $('entryForm').onsubmit=async ev=>{ ev.preventDefault(); selfReceiver(); fmtFields();
-  const o={}; for(const k of ['date','receipt','name','mobile','refName','refContact','cnic','email','rcvName','rcvCnic','rcvMobile','courierName','courierId','psid','challan','payDate','payTrx','payThrough','payMobile','issuedBy','service','details','status','delivery','docDate','docCourier','docId']) o[k]=$('e-'+k).value.trim();
+  const o={}; for(const k of ['date','receipt','name','mobile','refName','refContact','cnic','email','rcvName','rcvCnic','rcvMobile','courierName','courierId','courierDate','psid','challan','payDate','payTrx','payThrough','payMobile','issuedBy','service','details','status','delivery','docDate','docCourier','docId']) o[k]=$('e-'+k).value.trim();
   o.moreServices=getExtras(); o.authority=getAuth(); o.classLevel=$('e-classWrap').hidden?'':$('e-classLevel').value; o.courierName=getCourier('e-courierName'); o.payThrough=getCourier('e-payThrough'); if($('e-payMobileWrap').hidden) o.payMobile=''; calc(); o.total=num($('e-total').value); o.discount=num($('e-discount').value); for(const [k] of BILL) o[k]=num($(BILLID[k]).value); o.fee+=xsum(o.moreServices,'fee'); o.serviceCharge+=xsum(o.moreServices,'svcFee'); o.otherLabel=o.otherFee?$('e-otherLabel').value.trim():'';
   const old=entries.find(x=>x.id===editE);
   if(editE&&!old) return toast('This entry was deleted. Close it and start again.');
