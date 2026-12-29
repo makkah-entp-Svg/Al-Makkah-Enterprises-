@@ -103,6 +103,8 @@ tr.done td:first-child{box-shadow:inset 5px 0 0 var(--doneline)}
 .pill.delivered{color:var(--mute)}
 .pill.refund{background:#d11a1a;border-color:#8f0f0f;color:#fff}
 tr.refundrow td{background:#ffe3e3}
+@keyframes errpulse{50%{outline-color:transparent}}
+.errflash{outline:3px solid #d11a1a;outline-offset:3px;border-radius:6px;animation:errpulse .7s 3}
 tr.done .pill.completed{color:#fff}
 .history{border:2px solid var(--accent);border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
 button.go{background:#137a3d;border-color:#0b5228;color:#fff;margin-top:8px}
@@ -789,6 +791,7 @@ let showingCode=false, pending=null, lastBackup='', owner=false, role=null, admi
 const loaded={entries:false,expenses:false,stock:false};
 
 let toastT;
+function fail(id,m){ toast(m); const el=typeof id==='string'?$(id):id; if(el){ const t=el.closest('label,fieldset')||el; try{ t.scrollIntoView({behavior:'smooth',block:'center'}); }catch(_){ t.scrollIntoView(); } try{ if(!el.disabled&&el.focus) el.focus({preventScroll:true}); }catch(_){} t.classList.add('errflash'); setTimeout(()=>t.classList.remove('errflash'),3000); } return false; }
 function toast(m){ $('toast').textContent=m; $('toast').hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>$('toast').hidden=true,3500); }
 const ready = () => db && loaded.entries && loaded.expenses && loaded.stock;
 
@@ -1216,15 +1219,15 @@ $('entryForm').onsubmit=async ev=>{ ev.preventDefault(); selfReceiver(); fmtFiel
   o.moreServices=getExtras(); o.authority=getAuth(); o.classLevel=$('e-classWrap').hidden?'':$('e-classLevel').value; o.courierName=getCourier('e-courierName'); o.payThrough=getCourier('e-payThrough'); if($('e-payMobileWrap').hidden) o.payMobile=''; calc(); o.total=num($('e-total').value); o.discount=num($('e-discount').value); for(const [k] of BILL) o[k]=num($(BILLID[k]).value); o.fee+=xsum(o.moreServices,'fee'); o.serviceCharge+=xsum(o.moreServices,'svcFee'); o.otherLabel=o.otherFee?$('e-otherLabel').value.trim():'';
   const old=entries.find(x=>x.id===editE);
   if(editE&&!old) return toast('This entry was deleted. Close it and start again.');
-  if(o.total<0) return toast('Discount is more than the bill.');
-  if(o.otherFee&&!o.otherLabel) return toast('Enter what the other charges are for.');
-  if(!o.authority) return toast('Select or enter the board, university or office.');
+  if(o.total<0) return fail('e-discount','Discount is more than the bill.');
+  if(o.otherFee&&!o.otherLabel) return fail('e-otherLabel','Enter what the other charges are for.');
+  if(!o.authority) return fail($('e-authName').closest('label').hidden||!$('e-authName').offsetParent?'e-authSel':'e-authName','Select or enter the board, university or office.');
   if(o.moreServices.some(x=>!x.authority)) return toast('Select or enter the board, university or office for each added service.');
-  if($('e-courierName').value==='Others'&&!o.courierName) return toast('Enter the courier name.');
-  if(o.courierFee>0&&(!editE||num(old.courierFee)===0||old.courierName||old.courierId)&&(!o.courierName||!o.courierId)) return toast('Courier charges are entered, so enter the courier company and tracking ID.');
-  if($('e-payThrough').value==='Others'&&!o.payThrough) return toast('Enter the payment method.');
-  { const di=dateIssue({date:o.date,payDate:o.payDate,payments:editE?old.payments:(num($('e-received').value)>0?[{date:o.date,amount:1}]:[])}); if(di) return toast(di); }
-  { const w=showWarn().filter(x=>!x.startsWith('Challan payment date')), k=w.join('|'); if(w.length&&warnOk!==k){ warnOk=k; return toast('Caution: '+w.join(' ')+' Press Save entry again to confirm, or correct it.'); } }
+  if($('e-courierName').value==='Others'&&!o.courierName) return fail('e-courierNameOther','Enter the courier name.');
+  if(o.courierFee>0&&(!editE||num(old.courierFee)===0||old.courierName||old.courierId)&&(!o.courierName||!o.courierId)) return fail(!o.courierName?'e-courierName':'e-courierId','Courier charges are entered, so enter the courier company and tracking ID.');
+  if($('e-payThrough').value==='Others'&&!o.payThrough) return fail('e-payThroughOther','Enter the payment method.');
+  { const di=dateIssue({date:o.date,payDate:o.payDate,payments:editE?old.payments:(num($('e-received').value)>0?[{date:o.date,amount:1}]:[])}); if(di) return fail('e-payDate',di); }
+  { const w=showWarn().filter(x=>!x.startsWith('Challan payment date')), k=w.join('|'); if(w.length&&warnOk!==k){ warnOk=k; return fail('e-warn','Caution: '+w.join(' ')+' Press Save entry again to confirm, or correct it.'); } }
   const rec=editE?paid(old):num($('e-received').value);
   if(!editE&&lastNo===null) return toast('Receipt number is still loading. Try again.');
   o.receipt=editE?old.receipt:nextReceipt();
@@ -1240,8 +1243,8 @@ for(const id of ['rf-amt','rf-cancel']) $(id).addEventListener('input',refundHin
 const pendingAmt=id=>refundReqs.filter(r=>r.entryId===id&&r.status==='Pending').reduce((a,r)=>a+num(r.amount),0);
 $('refundForm').onsubmit=async ev=>{ ev.preventDefault(); if(admin||!role) return; const e=entries.find(x=>x.id===editE); if(!e)return;
   const a=num($('rf-amt').value), avail=got(e)-pendingAmt(e.id);
-  if(a<=0) return toast('Enter the refund amount.');
-  if(a>avail) return toast('Refund is more than the money kept of '+rs(avail)+(pendingAmt(e.id)?' (after other waiting requests).':'.'));
+  if(a<=0) return fail('rf-amt','Enter the refund amount.');
+  if(a>avail) return fail('rf-amt','Refund is more than the money kept of '+rs(avail)+(pendingAmt(e.id)?' (after other waiting requests).':'.'));
   const rec={entryId:e.id,receipt:e.receipt,name:e.name,date:$('rf-date').value,amount:a,reason:$('rf-reason').value.trim(),through:$('rf-through').value,trx:$('rf-trx').value.trim(),cancel:$('rf-cancel').checked,status:'Pending',...stampNew()};
   if(await write(()=>db.collection('refunds').doc().set(rec),'Refund request sent to the admin',true)){ for(const id of ['rf-amt','rf-reason','rf-trx']) $(id).value=''; $('rf-cancel').checked=true; refundHint(); }
 };
@@ -1259,7 +1262,7 @@ $('tf-state').onchange=$('tf-prio').onchange=renderTasks;
 $('t-entrySearch').oninput=renderTasks;
 $('taskForm').onsubmit=async ev=>{ ev.preventDefault(); if(!admin) return; const e=entries.find(x=>x.id===$('t-entry').value);
   const rec={date:today(),title:$('t-title').value.trim(),details:$('t-details').value.trim(),priority:$('t-prio').value,due:$('t-due').value,entryId:e?e.id:'',receipt:e?e.receipt:'',name:e?e.name:'',status:'Open',...stampNew()};
-  if(!rec.title) return toast('Enter the task.');
+  if(!rec.title) return fail('t-title','Enter the task.');
   if(await write(()=>db.collection('tasks').doc().set(rec),'Task added for the manager',true)){ $('t-title').value=''; $('t-details').value=''; $('t-due').value=''; $('t-entrySearch').value=''; $('t-entry').value=''; $('t-prio').value='Medium'; renderTasks(); } };
 function renderRefunds(){ const pend=refundReqs.filter(r=>r.status==='Pending').length;
   $('refBadge').textContent=pend||''; if(!$('refList')) return;
