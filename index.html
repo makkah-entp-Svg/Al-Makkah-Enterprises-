@@ -306,7 +306,7 @@ input[readonly]{background:var(--line);cursor:default}
     <label class="wide">Task<input id="t-title" required autocomplete="off" placeholder="e.g. Call the client about the AIOU admission"></label>
     <label>Priority<select id="t-prio"><option>High</option><option selected>Medium</option><option>Low</option></select></label>
     <label>Due date<input type="date" id="t-due"></label>
-    <label class="wide">Client entry (optional)<select id="t-entry"></select></label>
+    <label class="wide">Client entry (optional)<input id="t-entrySearch" type="search" placeholder="Search by name, receipt no., CNIC or mobile" autocomplete="off"><select id="t-entry"></select></label>
     <label class="wide">Details<input id="t-details" autocomplete="off"></label>
     <div class="row wide"><button>Add task</button></div>
   </form></div>
@@ -1224,7 +1224,7 @@ $('refundForm').onsubmit=async ev=>{ ev.preventDefault(); if(admin||!role) retur
 const reqStatus=r=>`<span class="${r.status==='Approved'?'good':r.status==='Rejected'?'bad':'warn'}"><strong>${esc(r.status)}</strong></span>`;
 function reqRows(list,actions){ return list.map(r=>`<tr><td>${nice(r.date)}</td><td class="txt">${esc(r.receipt)}<br>${esc(r.name)}</td><td class="n">${rs(num(r.amount))}${r.cancel?'<br><span class="mute">cancel service</span>':''}</td><td class="txt">${esc(r.reason||'')}</td><td class="txt">${esc([r.through,r.trx].filter(Boolean).join(' · '))}</td><td class="txt">${esc(r.user||'')}${r.device?'<br><span class="mute">'+esc(r.device)+'</span>':''}</td><td>${reqStatus(r)}${r.decidedBy?'<br><span class="mute">by '+esc(r.decidedBy)+'</span>':''}</td>${actions?`<td>${r.status==='Pending'&&admin?`<button type="button" class="ok small" data-rfok="${esc(r.id)}">Approve</button> <button type="button" class="del small${armed==='rfno/'+r.id?' armed':''}" data-rfno="${esc(r.id)}">${armed==='rfno/'+r.id?'Confirm reject':'Reject'}</button>`:''}</td>`:''}</tr>`).join(''); }
 function renderTasks(){ const open=tasks.filter(t=>t.status==='Open'); $('taskBadge').textContent=open.length||'';
-  $('taskAdd').hidden=!admin; const sel=$('t-entry'); if(admin&&document.activeElement!==sel){ const cur=sel.value; sel.innerHTML='<option value="">No client (general task)</option>'+entries.slice(0,300).map(e=>`<option value="${esc(e.id)}">${esc(e.receipt)} · ${esc(e.name)}</option>`).join(''); sel.value=cur; }
+  $('taskAdd').hidden=!admin; const sel=$('t-entry'); if(admin&&document.activeElement!==sel){ const cur=sel.value, q=($('t-entrySearch').value||'').trim().toLowerCase(); let pool=q?entries.filter(e=>[e.receipt,e.name,e.father,e.cnic,e.mobile].join(' ').toLowerCase().includes(q)).slice(0,100):entries.slice(0,300); const keep=entries.find(e=>e.id===cur); if(!q&&keep&&!pool.includes(keep)) pool=[keep,...pool]; sel.innerHTML='<option value="">'+(q&&!pool.length?'No client found':'No client (general task)')+'</option>'+pool.map(e=>`<option value="${esc(e.id)}">${esc(e.receipt)} · ${esc(e.name)}</option>`).join(''); sel.value=(cur&&pool.some(e=>e.id===cur))?cur:(q&&pool.length?pool[0].id:''); }
   $('taskNote').textContent=admin?'The manager sees these tasks and can mark them done. Only you can add, reopen or delete.':'Tasks from the admin. Do the High priority ones first, then press Mark done.';
   const t0=today(), pr={High:0,Medium:1,Low:2};
   const tfs=$('tf-state').value, tfp=$('tf-prio').value;
@@ -1232,10 +1232,11 @@ function renderTasks(){ const open=tasks.filter(t=>t.status==='Open'); $('taskBa
   $('taskList').innerHTML=list.length?table('<th>Priority</th><th>Task</th><th>Due</th><th>Status</th><th></th>',list.map(t=>{ const od=t.status==='Open'&&t.due&&t.due<t0, e=entries.find(x=>x.id===t.entryId);
     return `<tr class="${od?'overdue':''}${t.status==='Done'?' tdone':''}"><td><span class="prio ${esc(t.priority)}">${esc(t.priority)}</span></td><td class="txt"><strong>${esc(t.title)}</strong>${t.details?'<br>'+esc(t.details):''}${t.receipt?'<br><span class="mute">Client '+esc(t.receipt)+' · '+esc(t.name||'')+'</span>':''}<br><span class="mute">Added ${nice(t.date)}</span></td><td>${t.due?nice(t.due):'-'}${od?'<br><span class="bad"><strong>Overdue</strong></span>':''}</td><td>${t.status==='Done'?'<span class="good"><strong>Done</strong></span>'+(t.doneBy?'<br><span class="mute">'+esc(t.doneBy)+'</span>':''):'Open'}</td><td><div class="row">${t.status==='Open'?`<button type="button" class="ok small" data-tdone="${esc(t.id)}">Mark done</button>`:(admin?`<button type="button" class="alt small" data-treopen="${esc(t.id)}">Reopen</button>`:'')}${e?`<button type="button" class="alt small" data-edit="${esc(e.id)}">Open client</button>`:''}${delBtn('tasks/'+t.id)}</div></td></tr>`; }).join('')):empty(tasks.length?'No task matches this filter.':'No tasks yet.'); }
 $('tf-state').onchange=$('tf-prio').onchange=renderTasks;
+$('t-entrySearch').oninput=renderTasks;
 $('taskForm').onsubmit=async ev=>{ ev.preventDefault(); if(!admin) return; const e=entries.find(x=>x.id===$('t-entry').value);
   const rec={date:today(),title:$('t-title').value.trim(),details:$('t-details').value.trim(),priority:$('t-prio').value,due:$('t-due').value,entryId:e?e.id:'',receipt:e?e.receipt:'',name:e?e.name:'',status:'Open',...stampNew()};
   if(!rec.title) return toast('Enter the task.');
-  if(await write(()=>db.collection('tasks').doc().set(rec),'Task added for the manager',true)){ $('t-title').value=''; $('t-details').value=''; $('t-due').value=''; $('t-entry').value=''; $('t-prio').value='Medium'; } };
+  if(await write(()=>db.collection('tasks').doc().set(rec),'Task added for the manager',true)){ $('t-title').value=''; $('t-details').value=''; $('t-due').value=''; $('t-entrySearch').value=''; $('t-entry').value=''; $('t-prio').value='Medium'; renderTasks(); } };
 function renderRefunds(){ const pend=refundReqs.filter(r=>r.status==='Pending').length;
   $('refBadge').textContent=pend||''; if(!$('refList')) return;
   const list=[...refundReqs].sort((a,b)=>(a.status==='Pending'?0:1)-(b.status==='Pending'?0:1)||String(b.date).localeCompare(String(a.date))||num(b.savedAt)-num(a.savedAt));
