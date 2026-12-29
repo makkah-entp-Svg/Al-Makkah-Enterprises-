@@ -127,7 +127,7 @@ input[readonly]{background:var(--line);cursor:default}
   </div>
 </div>
 <div class="wrap" id="app" hidden>
-<nav id="nav"><a href="#today">Today</a><a href="#tasks" id="navTasks">Tasks<span class="rbadge" id="taskBadge"></span></a><a href="#entry">New entry</a><a href="#records">Records</a><a href="#expenses">Expenses</a><a href="#stock">Stock</a><a href="#refunds">Refunds<span class="rbadge" id="refBadge"></span></a><a href="#reports">Reports</a><a href="#manager" id="navMgr" hidden>Manager profile</a></nav>
+<nav id="nav"><a href="#today">Today</a><a href="#tasks" id="navTasks">Tasks<span class="rbadge" id="taskBadge"></span></a><a href="#entry">New entry</a><a href="#records">Records</a><a href="#expenses">Expenses</a><a href="#stock">Stock</a><a href="#refunds">Refunds<span class="rbadge" id="refBadge"></span></a><a href="#reports">Reports</a><a href="#manager" id="navMgr" hidden>Manager profile</a><a href="#shop" id="navShop" hidden>Shop profile</a></nav>
 <div id="status" class="note" role="status">Opening your records…</div>
 <a href="#today" id="remindBar" hidden></a>
 <main>
@@ -293,10 +293,25 @@ input[readonly]{background:var(--line);cursor:default}
     <fieldset class="wide sec c-hand" id="mgrPics"><legend>Pictures</legend></fieldset>
     <div class="row wide"><button type="submit" id="mgrSave">Save profile</button></div>
   </form></div>
-  <div class="panel"><h2>Shop / Owner profile <span class="mute">(admin only)</span></h2>
-  <p class="mute">Owner / CEO: Irfan Dar · Al-Makkah Enterprises</p>
+</section>
+<section id="v-shop" hidden>
+  <div class="panel"><h2>Shop profile <span class="mute">(admin only)</span></h2>
+  <p class="mute" id="shopMsg"></p>
   <form class="grid" id="shopForm" autocomplete="off">
+    <label>Shop name<input id="sh-name" autocomplete="off" placeholder="Al-Makkah Enterprises"></label>
+    <label>Owner / CEO<input id="sh-owner" autocomplete="off" placeholder="Irfan Dar"></label>
+    <label>Shop phone<input id="sh-phone" autocomplete="off" placeholder="+92-343-8876768"></label>
+    <label>Shop email<input id="sh-email" autocomplete="off" placeholder="makkah.entp@gmail.com"></label>
+    <label>Plot / shop number<input id="sh-plot" autocomplete="off" placeholder=""></label>
+    <label>Electricity meter number<input id="sh-elec" autocomplete="off" placeholder=""></label>
+    <label>Electricity reference / consumer number<input id="sh-elecRef" autocomplete="off" placeholder=""></label>
+    <label>Gas meter number<input id="sh-gas" autocomplete="off" placeholder=""></label>
+    <label>Water connection / meter number<input id="sh-water" autocomplete="off" placeholder=""></label>
+    <label>Landlord / rent details<input id="sh-landlord" autocomplete="off" placeholder=""></label>
+    <label>NTN / registration number<input id="sh-ntn" autocomplete="off" placeholder=""></label>
+    <label class="wide">Shop address<input id="sh-address" autocomplete="off" placeholder="Opposite GDC Dadyal, Mirpur AJK"></label>
     <label class="wide">Easy Paisa / Jazz Cash number (printed on every bill as the payment number)<input id="m-payNum" type="tel" inputmode="tel" autocomplete="off" placeholder="+92-300-0000000"></label>
+    <label class="wide">Other details<textarea id="sh-notes" rows="3" placeholder="Anything else about the shop"></textarea></label>
     <div class="row wide"><button type="submit">Save shop profile</button></div>
   </form></div>
 </section>
@@ -786,10 +801,11 @@ async function write(fn, ok, adding){
 
 /* views */
 function show(){
-  const want=location.hash.slice(1), v = ['today','entry','records','expenses','stock','tasks','refunds','reports','manager'].includes(want)&&(want!=='manager'||admin) ? want : 'today';
+  const want=location.hash.slice(1), v = ['today','entry','records','expenses','stock','tasks','refunds','reports','manager','shop'].includes(want)&&((want!=='manager'&&want!=='shop')||admin) ? want : 'today';
   document.querySelectorAll('main>section').forEach(s=>s.hidden = s.id!=='v-'+v);
   document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   if(v==='manager') loadProfile();
+  if(v==='shop') fillShop();
 }
 const go = v => { if(location.hash==='#'+v) show(); else location.hash=v; scrollTo(0,0); };
 addEventListener('hashchange',show);
@@ -1078,6 +1094,8 @@ function lock(){ const ro=!!editE&&!admin; { const ro2=$('e-status').querySelect
   const old=entries.find(x=>x.id===editE); for(const k of ['courierName','courierId']) $('e-'+k).required=false; syncAuth(); }
 function calc(){ const ex=getExtras(), exFee=xsum(ex,'fee'), exSvc=xsum(ex,'svcFee'); const t=Object.values(BILLID).reduce((a,id)=>a+num($(id).value),0)+exFee+exSvc; const d=num($('e-discount').value), net=t-d; $('e-total').value=net; $('e-discPct').value=pct(d,t); $('e-otherLabel').required=num($('e-otherFee').value)>0;
   const f=num($('e-fee').value)+exFee,e=entries.find(x=>x.id===editE),r=editE?(e?got(e):0):num($('e-received').value); $('calc').textContent=(ex.length?`Official fees ${rs(f)} · Service charges ${rs(num($('e-svcFee').value)+exSvc)} · `:'')+`Profit ${rs(net-f)} · ${net-r<0?'Advance (extra received) '+rs(r-net):'Balance due '+rs(net-r)}`; }
+var shop={}; const SHOP_F=['name','owner','phone','email','plot','elec','elecRef','gas','water','landlord','ntn','address','notes'];
+const fillShop=()=>{ for(const k of SHOP_F){ const el=$('sh-'+k); if(el&&document.activeElement!==el) el.value=shop[k]??''; } if(document.activeElement!==$('m-payNum')) $('m-payNum').value=payNum||''; $('shopMsg').textContent=shop.updatedAt?'Last saved '+savedText(shop.updatedAt)+(shop.updatedBy?' by '+shop.updatedBy:''):'Not saved yet. Only the admin can see this page.'; };
 var mgrName='', payNum='+92-343-8876768'; const payLine=()=>payNum?'Send your fee / payments on this mobile number: '+payNum+' (Easy Paisa / Jazz Cash)':'';
 const issuerName=()=>admin?'Admin':(mgrName||'Manager');
 function resetEntry(){ warnOk=''; editE=null; autofilled={}; lookup={by:null,client:null}; $('entryForm').reset(); $('history').hidden=true; otherBox('e-courierName'); otherBox('e-payThrough'); $('e-date').value=today(); $('e-payDate').value=today(); payMob(); $('e-issuedBy').value=issuerName(); $('e-receipt').value=nextReceipt(); $('p-date').value=today(); $('rf-date').value=today(); $('p-amt').value=''; $('entryTitle').textContent='New client entry'; $('entryCancel').textContent='Clear'; $('recSec').hidden=false; $('e-svcFee').min=0; fillAuth(); setExtras([]); calc(); payments(); lock(); }
@@ -1360,7 +1378,7 @@ function showLock(){ if(role) return;
   $('lockTitle').textContent=need?'Connect the database':'Shop register login';
   $('lockMsg').textContent=need?'Paste the Project URL and the anon public key from Supabase (Project Settings, API). You do this once on each device.':'Log in with your admin or manager email and password.'; }
 function applyRole(){ admin=role==='admin';
-  $('backupPanel').hidden=!admin; $('app').hidden=!role; $('session').hidden=!role; $('lockScreen').hidden=!!role; $('pinPanel').hidden=true; $('navMgr').hidden=!admin; show();
+  $('backupPanel').hidden=!admin; $('app').hidden=!role; $('session').hidden=!role; $('lockScreen').hidden=!!role; $('pinPanel').hidden=true; $('navMgr').hidden=!admin; $('navShop').hidden=!admin; show();
   $('role').textContent=role?'Logged in: '+(admin?'Admin':'Manager (view and add only)'):'';
   $('exportRow').hidden=!dl||!admin; if(!admin){ pending=null; $('restoreFile').value=''; $('restoreInfo').textContent=''; $('restoreBtn').hidden=true; } remindBackup(); if(role&&!deviceName) askDevice(); }
 let tries=0, waitUntil=0, lastUse=0;
@@ -1484,6 +1502,7 @@ const saveFile={save:async({filename,data})=>{ const url=URL.createObjectURL(new
 const sortNew=(a,b)=>String(b.date).localeCompare(String(a.date))||num(b.createdAt)-num(a.createdAt);
 const note=m=>{ $('status').textContent=m; $('status').hidden=!m; };
 function watch(name,apply){
+  if(name==='entries'){ db.doc('config/payNumber').onSnapshot(x=>{ if(x.exists&&typeof x.data().number==='string') payNum=x.data().number; if(admin) fillShop(); }); db.doc('config/shopProfile').onSnapshot(x=>{ shop=x.exists?x.data():{}; if(admin) fillShop(); }); }
   if(name==='entries') db.doc('config/counter').onSnapshot(x=>{ if(x.metadata.fromCache) return; lastNo=Math.max(lastNo||0,x.exists?num(x.data().last):0); render(); },
     ()=>note('Receipt number could not be loaded. Reopen the register.'));
   const col=db.collection(name); let run=0;
@@ -1539,7 +1558,8 @@ $('mgrForm').addEventListener('submit',async ev=>{ ev.preventDefault(); if(!admi
   o.updatedAt=Date.now(); o.updatedBy=loginName||'Admin';
   try{ await P().set(o); await db.doc('config/managerName').set({name:o.name}); mgrName=o.name; prof=o; $('mgrMsg').textContent='Last saved '+savedText(o.updatedAt)+' by '+o.updatedBy; toast('Manager profile saved'); }catch(_){ toast('Not saved. Check your connection and try again.'); } });
 $('shopForm').addEventListener('submit',async ev=>{ ev.preventDefault(); if(!admin) return toast('Only the admin can save the shop profile.');
-  const pn=$('m-payNum').value.trim(); try{ await db.doc('config/payNumber').set({number:pn}); payNum=pn; toast('Shop profile saved'); }catch(_){ toast('Not saved. Check your connection and try again.'); } });
+  const o={}; for(const k of SHOP_F) o[k]=$('sh-'+k).value.trim(); o.updatedAt=Date.now(); o.updatedBy=loginName||'Admin'; const pn=$('m-payNum').value.trim();
+  try{ await db.doc('config/shopProfile').set(o); await db.doc('config/payNumber').set({number:pn}); payNum=pn; shop=o; fillShop(); toast('Shop profile saved'); }catch(_){ toast('Not saved. Check your connection and try again.'); } });
 /* where a record came from: who saved it, on which device, and when */
 let loginName='', deviceName=''; try{ deviceName=localStorage.getItem('am-device')||''; }catch(_){}
 const p2=n=>String(n).padStart(2,'0');
