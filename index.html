@@ -129,7 +129,7 @@ input[readonly]{background:var(--line);cursor:default}
   </div>
 </div>
 <div class="wrap" id="app" hidden>
-<nav id="nav"><a href="#today">Today</a><a href="#tasks" id="navTasks">Tasks<span class="rbadge" id="taskBadge"></span></a><a href="#entry">New entry</a><a href="#records">Records</a><a href="#expenses">Expenses</a><a href="#stock">Stock</a><a href="#refunds">Refunds<span class="rbadge" id="refBadge"></span></a><a href="#reports">Reports</a><a href="#manager" id="navMgr" hidden>Manager profile</a><a href="#shop" id="navShop" hidden>Shop profile</a></nav>
+<nav id="nav"><a href="#today">Today</a><a href="#tasks" id="navTasks">Tasks<span class="rbadge" id="taskBadge"></span></a><a href="#entry">New entry</a><a href="#records">Records</a><a href="#expenses">Expenses</a><a href="#stock">Stock</a><a href="#loans" id="navLoans" hidden>Loans</a><a href="#refunds">Refunds<span class="rbadge" id="refBadge"></span></a><a href="#reports">Reports</a><a href="#manager" id="navMgr" hidden>Manager profile</a><a href="#shop" id="navShop" hidden>Shop profile</a></nav>
 <div id="status" class="note" role="status">Opening your records…</div>
 <a href="#today" id="remindBar" hidden></a>
 <main>
@@ -281,6 +281,31 @@ input[readonly]{background:var(--line);cursor:default}
   <div class="panel"><h2>Buy and sell list</h2><div id="stockList"></div></div>
 </section>
 
+<section id="v-loans" hidden>
+  <div class="panel"><h2>Loan given / received <span class="mute">(admin only)</span></h2>
+  <form class="grid" id="loanForm" autocomplete="off">
+    <label>Loan type<select id="l-dir"><option value="given">Loan given (money paid out)</option><option value="received">Loan received (money taken in)</option></select></label>
+    <label>Date<input type="date" id="l-date" required></label>
+    <label><span id="l-partyLbl">Given to (name)</span><input id="l-party" required></label>
+    <label>Father / company name<input id="l-father"></label>
+    <label>CNIC<input id="l-cnic" inputmode="numeric" placeholder="00000-0000000-0"></label>
+    <label>Mobile<input id="l-mobile" type="tel" placeholder="+92-300-0000000"></label>
+    <label class="wide">Address<input id="l-addr"></label>
+    <label>Amount (Rs)<input type="number" min="1" step="1" id="l-amt" required></label>
+    <label>Paid / received through<select id="l-mode"><option>Cash</option><option>Easy Paisa</option><option>Jazz Cash</option><option>Bank</option><option>Other</option></select></label>
+    <label>Trx / reference ID<input id="l-trx"></label>
+    <label>Return due date<input type="date" id="l-due"></label>
+    <label>Purpose<input id="l-purpose"></label>
+    <label>Guarantor / witness name<input id="l-guar"></label>
+    <label>Guarantor mobile<input id="l-guarMob" type="tel" placeholder="+92-300-0000000"></label>
+    <label class="wide">Remarks<input id="l-note"></label>
+    <div class="row wide"><button id="loanSave">Save loan</button></div>
+  </form></div>
+  <div class="panel"><h2>Loan summary</h2><div class="stats" id="loanStats"></div></div>
+  <div class="panel"><h2>Loan list</h2>
+    <div class="filters"><label>Show<select id="lf-dir"><option value="">Given and received</option><option value="given">Given only</option><option value="received">Received only</option></select></label><label>Status<select id="lf-st"><option value="">All</option><option value="open">Open</option><option value="cleared">Cleared</option></select></label><label>Search<input id="lf-q" type="search" placeholder="Name, CNIC or mobile"></label></div>
+    <div id="loanList"></div></div>
+</section>
 <section id="v-manager" hidden>
   <div class="panel"><h2>Manager profile <span class="mute">(admin only)</span></h2>
   <p class="mute" id="mgrMsg"></p>
@@ -809,8 +834,8 @@ async function write(fn, ok, adding){
 }
 
 /* views */
-function show(){
-  const want=location.hash.slice(1), v = ['today','entry','records','expenses','stock','tasks','refunds','reports','manager','shop'].includes(want)&&((want!=='manager'&&want!=='shop')||admin) ? want : 'today';
+function show(){ if(location.hash==='#loans'&&admin&&!$('l-date').value) $('l-date').value=today();
+  const want=location.hash.slice(1), v = ['today','entry','records','expenses','stock','tasks','refunds','reports','manager','shop','loans'].includes(want)&&((want!=='manager'&&want!=='shop'&&want!=='loans')||admin) ? want : 'today';
   document.querySelectorAll('main>section').forEach(s=>s.hidden = s.id!=='v-'+v);
   document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   if(v==='manager') loadProfile();
@@ -888,7 +913,30 @@ function stockInfo(){ const sell=$('s-type').value==='sell', it=ledger(stock).it
   const gross=num($('s-qty').value)*num($('s-rate').value), d=sell&&admin?num($('s-discount').value):0;
   $('s-discPct').value=pct(d,gross); $('s-total').value=Math.round((gross-d)*100)/100;
   $('s-paidWrap').hidden=$('s-remWrap').hidden=sell; if(!sell){ if(!paidTouched) $('s-paid').value=$('s-total').value; $('s-rem').value=Math.max(0,Math.round(($('s-total').value-num($('s-paid').value))*100)/100); }
-  $('s-info').textContent=!$('s-item').value.trim()?'':it?`In hand: ${it.qty}${admin&&it.qty>0?' · average cost '+rs(it.value/it.qty):''}${sell&&!admin&&!autoRate?' · selling rate not set, ask the admin':''}`:sell?'This item has not been bought yet.':'New item.'; }
+  $('s-info').textContent=!$('s-item').value.trim()?'':it?`In hand: ${it.qty}${admin&&it.qty>0?' · average cost '+rs(it.value/it.qty):''}${sell&&!admin&&!autoRate?' · selling rate not set, ask the admin':''}`:sell?'This item has not been bought yet.':'New item.'; { const ex=num($('s-paid').value)-num($('s-total').value); if(!sell&&ex>0) $('s-info').textContent+=' · Extra '+rs(ex)+' will clear older unpaid purchases (oldest first, same supplier first).'; } }
+var loans=[];
+const loanPaid=l=>(l.repayments||[]).reduce((a,r)=>a+num(r.amount),0), loanBal=l=>Math.max(0,num(l.amount)-loanPaid(l));
+function loanTotals(t){ let out=0,inn=0; for(const l of loans){ if(l.date===t){ if(l.dir==='given') out+=num(l.amount); else inn+=num(l.amount); } for(const r of (l.repayments||[])) if(r.date===t){ if(l.dir==='given') inn+=num(r.amount); else out+=num(r.amount); } } return {out,inn}; }
+function renderLoans(){ if(!admin) return; const t=today(), open=loans.filter(l=>loanBal(l)>0), sum=d=>open.filter(l=>l.dir===d).reduce((a,l)=>a+loanBal(l),0), over=open.filter(l=>l.due&&l.due<t).length, lt=loanTotals(t);
+  $('loanStats').innerHTML=stat('Still to get back (loans given)',sum('given'),'warn')+stat('Still to pay back (loans received)',sum('received'),'bad')+stat('Paid out today',lt.out)+stat('Received today',lt.inn)+(over?'<div class="stat"><span>Overdue loans</span><b class="bad">'+over+'</b></div>':'');
+  const fd=$('lf-dir').value, fs=$('lf-st').value, q=($('lf-q').value||'').trim().toLowerCase(), dq=q.replace(/\D/g,'');
+  const list=loans.filter(l=>(!fd||l.dir===fd)&&(!fs||(fs==='open')===(loanBal(l)>0))&&(!q||[l.party,l.father,l.purpose].join(' ').toLowerCase().includes(q)||(dq.length>=4&&[l.cnic,l.mobile].some(v=>String(v||'').replace(/\D/g,'').includes(dq))))).sort((a,b)=>(loanBal(b)>0)-(loanBal(a)>0)||String(b.date).localeCompare(String(a.date)));
+  $('loanList').innerHTML=list.length?table('<th>Date / Type</th><th>Person</th><th class="n">Amount</th><th class="n">Repaid</th><th class="n">Balance</th><th>Due</th><th>Details</th><th></th>',list.map(l=>{ const bal=loanBal(l), late=bal>0&&l.due&&l.due<t;
+    return `<tr><td>${nice(l.date)}<br><strong class="${l.dir==='given'?'warn':'bad'}">${l.dir==='given'?'Given':'Received'}</strong></td><td class="txt"><strong>${esc(l.party)}</strong>${l.father?'<br>'+esc(l.father):''}${l.cnic?'<br>CNIC '+esc(l.cnic):''}${l.mobile?'<br>'+esc(l.mobile):''}${l.addr?'<br>'+esc(l.addr):''}</td><td class="n">${rs(num(l.amount))}</td><td class="n">${rs(loanPaid(l))}</td><td class="n"><strong class="${bal?'bad':'good'}">${bal?rs(bal):'Cleared'}</strong></td><td>${l.due?nice(l.due):''}${late?'<br><strong class="bad">Overdue</strong>':''}</td><td class="txt">${[l.purpose&&'Purpose: '+esc(l.purpose),(l.mode||l.trx)&&'Through: '+esc([l.mode,l.trx].filter(Boolean).join(' · ')),l.guar&&'Guarantor: '+esc(l.guar)+(l.guarMob?' '+esc(l.guarMob):''),l.note&&esc(l.note)].filter(Boolean).join('<br>')}${(l.repayments||[]).map((r,i)=>`<br><span class="mute">${l.dir==='given'?'Got back':'Paid back'} ${rs(num(r.amount))} on ${nice(r.date)}${r.note?' · '+esc(r.note):''}</span> ${delBtn('lrep/'+l.id+'.'+i)}`).join('')}</td><td>${bal?`<span data-lrbox="${esc(l.id)}"><button type="button" class="alt" data-lrep="${esc(l.id)}">${l.dir==='given'?'Got back':'Paid back'}</button></span><br>`:''}${delBtn('loans/'+l.id)}</td></tr>`; }).join('')):empty(loans.length?'No loan matches this filter.':'No loans recorded yet.'); }
+$('lf-dir').onchange=$('lf-st').onchange=renderLoans; $('lf-q').oninput=renderLoans;
+const loanLabel=()=>{ $('l-partyLbl').textContent=$('l-dir').value==='given'?'Given to (name)':'Received from (name)'; };
+$('l-dir').onchange=loanLabel;
+function resetLoan(){ $('loanForm').reset(); $('l-date').value=today(); loanLabel(); }
+$('loanForm').onsubmit=async ev=>{ ev.preventDefault(); if(!admin) return toast('Only the admin can record loans.');
+  const o={dir:$('l-dir').value,date:$('l-date').value,party:$('l-party').value.trim().replace(/\s+/g,' '),father:$('l-father').value.trim(),cnic:$('l-cnic').value.trim(),mobile:$('l-mobile').value.trim(),addr:$('l-addr').value.trim(),amount:num($('l-amt').value),mode:$('l-mode').value,trx:$('l-trx').value.trim().toUpperCase(),due:$('l-due').value,purpose:$('l-purpose').value.trim(),guar:$('l-guar').value.trim(),guarMob:$('l-guarMob').value.trim(),note:$('l-note').value.trim(),repayments:[],createdAt:Date.now(),by:'Admin',...stampNew()};
+  if(!o.party) return fail('l-party','Enter the name of the person.'); if(o.amount<=0) return fail('l-amt','Enter the loan amount.');
+  if(o.due&&o.due<o.date) return fail('l-due','Return due date is before the loan date.');
+  if(await write(()=>db.collection('loans').doc().set(o),'Loan saved')) resetLoan(); };
+$('loanList').addEventListener('click',async ev=>{ const b=ev.target.closest('[data-lrep],[data-lrepok]'); if(!b||!admin) return;
+  if(b.dataset.lrep){ const sp=b.parentElement; sp.innerHTML=`<input type="number" min="1" step="1" class="lr-amt" style="width:7rem" placeholder="Amount"> <input type="date" class="lr-date" value="${today()}"> <input class="lr-note" placeholder="Note" style="width:8rem"> <button type="button" data-lrepok="${esc(b.dataset.lrep)}">Save</button>`; sp.querySelector('input').focus(); return; }
+  const sp=b.parentElement, l=loans.find(x=>x.id===b.dataset.lrepok); if(!l) return; const a=num(sp.querySelector('.lr-amt').value), d=sp.querySelector('.lr-date').value;
+  if(a<=0||a>loanBal(l)) return fail(sp.querySelector('.lr-amt'),'Enter an amount up to the balance of '+rs(loanBal(l))+'.'); if(!d) return fail(sp.querySelector('.lr-date'),'Enter the date.');
+  await write(()=>db.collection('loans').doc(l.id).update({repayments:[...(l.repayments||[]),{date:d,amount:a,note:sp.querySelector('.lr-note').value.trim(),by:'Admin'}]}),'Repayment saved'); });
 let sellFor=null, paidTouched=false;
 $('s-paid').addEventListener('input',()=>{ paidTouched=true; });
 function resetStock(){ sellFor=null; paidTouched=false; $('stockForm').reset(); autoRate=''; $('s-type').options[0].disabled=!admin; $('s-type').value=admin?'buy':'sell'; $('s-date').value=today(); stockInfo(); }
@@ -907,17 +955,20 @@ $('stockForm').onsubmit=async ev=>{ ev.preventDefault();
   if(o.type==='sell'&&sellFor&&o.party===sellFor.name){ o.clientId=sellFor.id; o.clientReceipt=sellFor.receipt; }
   o.discount=o.type==='sell'&&admin?num($('s-discount').value):0;
   if(o.discount>o.qty*o.rate) return fail('s-discount','Discount is more than the sale.');
-  if(o.type!=='sell'){ o.sellRate=num($('s-sellRate').value); o.paid=num($('s-paid').value); if(o.paid>stockAmt(o)) return fail('s-paid','Paid amount is more than the total of '+rs(stockAmt(o))+'.'); }
+  const clear=[]; if(o.type!=='sell'){ o.sellRate=num($('s-sellRate').value); o.paid=num($('s-paid').value); const tot=stockAmt(o); if(o.paid>tot){ const extra=o.paid-tot; o.paid=tot;
+      const pool=stock.filter(r=>r.type!=='sell'&&owed(r)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date))||num(a.createdAt)-num(b.createdAt)), same=o.party?pool.filter(r=>r.party===o.party):[], order=[...same,...pool.filter(r=>!same.includes(r))], arrears=order.reduce((a,r)=>a+owed(r),0);
+      if(extra>arrears+0.001) return fail('s-paid','Paid amount is more than this bill ('+rs(tot)+') plus older unpaid purchases ('+rs(arrears)+').');
+      let left=extra; for(const r of order){ if(left<=0.001) break; const a=Math.min(left,owed(r)); clear.push([r,a]); left-=a; } } }
   const known=ledger(stock).items.get(itemKey(o.item)); if(known) o.item=known.name;
   const short=ledger([...stock,{...o,id:'new'}]).short;
   if(o.type==='sell'&&short&&short.key===itemKey(o.item)) return fail('s-qty','Not enough stock of '+short.name+' on '+nice(short.date)+'. In hand then: '+Math.max(0,short.have)+'.');
-  if(await write(()=>db.collection('stock').doc().set(o),o.type==='sell'?'Sale saved':'Purchase saved',true)) resetStock();
+  if(await write(async()=>{ await db.collection('stock').doc().set(o); for(const [r,a] of clear) await db.collection('stock').doc(r.id).update({paid:paidOf(r)+a,lastPaid:today()}); },o.type==='sell'?'Sale saved':(clear.length?'Purchase saved. Extra payment cleared '+clear.length+' older unpaid purchase'+(clear.length>1?'s':'')+'.':'Purchase saved'),true)) resetStock();
 };
 
 function render(){
   const t=today(), d=totals(t,t), allDue=entries.reduce((a,e)=>a+due(e),0);
   $('todayTitle').textContent='Today, '+nice(t);
-  $('todayStats').innerHTML = ready() ? stat('Received today',d.received)+(d.refunded?stat('Refunded today',d.refunded,'bad'):'')+stat('Service profit',d.profit)+stat('Stock sold',d.sold)+stat('Expenses (with stock bought)',d.spent,'bad')+stat('Net profit',d.net,d.net<0?'bad':'good')+stat('Total balance due (all clients)',allDue,'warn') : '';
+  $('todayStats').innerHTML = ready() ? stat('Received today',d.received)+(d.refunded?stat('Refunded today',d.refunded,'bad'):'')+stat('Service profit',d.profit)+stat('Stock sold',d.sold)+stat('Expenses (with stock bought)',d.spent,'bad')+stat('Net profit',d.net,d.net<0?'bad':'good')+stat('Total balance due (all clients)',allDue,'warn')+(admin?(()=>{ const lt=loanTotals(t); return (lt.out||lt.inn)?stat('Loan paid out today',lt.out)+stat('Loan received today',lt.inn):''; })():'') : '';
   $('todayList').innerHTML = d.E.length?entryTable(d.E):empty('No entries today. Use “Add client entry” to record the first one.');
   const byDue=(x,y)=>late(y)-late(x)||String(x.date).localeCompare(String(y.date));
   const pend=entries.filter(e=>e.status!=='Delivered'&&e.status!=='Completed'&&e.status!=='Refund').sort(byDue), wait=entries.filter(e=>e.status==='Completed').sort(byDue);
@@ -947,7 +998,7 @@ function render(){
   $('refnames').innerHTML=[...new Set(entries.map(e=>e.refName).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
   $('names').innerHTML=[...new Set(entries.map(e=>e.name).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
   if(!editE) $('e-receipt').value=nextReceipt();
-  renderStock(); renderRefunds(); renderTasks(); payments(); showHistory();
+  renderStock(); renderRefunds(); renderTasks(); renderLoans(); payments(); showHistory();
 }
 
 /* entry form */
@@ -1352,6 +1403,7 @@ document.addEventListener('click',async ev=>{
   if(armed!==k){ armed=k; render(); return; }
   armed=''; const [c,id]=k.split('/');
   if(c==='ref'){ const e=entries.find(x=>x.id===editE); if(e) await write(()=>db.collection('entries').doc(e.id).update({refunds:refunds(e).filter((_,i)=>i!==Number(id))}),'Refund deleted'); }
+  else if(c==='lrep'){ const [lid,i]=id.split('.'); const l=loans.find(x=>x.id===lid); if(l) await write(()=>db.collection('loans').doc(lid).update({repayments:(l.repayments||[]).filter((_,j)=>j!==Number(i))}),'Repayment deleted'); }
   else if(c==='ev'){ const e=entries.find(x=>x.id===editE); if(e) await write(()=>db.collection('entries').doc(e.id).update({events:evs(e).filter(x=>x.id!==id)}),'History line deleted'); }
   else if(c==='pay'){ const e=entries.find(x=>x.id===editE); if(e) await write(()=>db.collection('entries').doc(e.id).update({payments:e.payments.filter((_,i)=>i!==Number(id))}),'Payment deleted'); }
   else if(await write(async()=>{ if(c==='entries') await keepNumber(highest()); await db.collection(c).doc(id).delete(); },'Deleted')){ if(id===editE) resetEntry(); if(id===editX) resetExp(); }
@@ -1398,7 +1450,7 @@ function showLock(){ if(role) return;
   $('lockTitle').textContent=need?'Connect the database':'Shop register login';
   $('lockMsg').textContent=need?'Paste the Project URL and the anon public key from Supabase (Project Settings, API). You do this once on each device.':'Log in with your admin or manager email and password.'; }
 function applyRole(){ admin=role==='admin';
-  $('backupPanel').hidden=!admin; $('app').hidden=!role; $('session').hidden=!role; $('lockScreen').hidden=!!role; $('pinPanel').hidden=true; $('navMgr').hidden=!admin; $('navShop').hidden=!admin; show();
+  $('backupPanel').hidden=!admin; $('app').hidden=!role; $('session').hidden=!role; $('lockScreen').hidden=!!role; $('pinPanel').hidden=true; $('navMgr').hidden=!admin; $('navShop').hidden=!admin; $('navLoans').hidden=!admin; show();
   $('role').textContent=role?'Logged in: '+(admin?'Admin':'Manager (view and add only)'):'';
   $('exportRow').hidden=!dl||!admin; if(!admin){ pending=null; $('restoreFile').value=''; $('restoreInfo').textContent=''; $('restoreBtn').hidden=true; } remindBackup(); if(role&&!deviceName) askDevice(); }
 let tries=0, waitUntil=0, lastUse=0;
@@ -1434,7 +1486,7 @@ function remindBackup(){ if(!$('lastBackup')) return;
   const old=!lastBackup||days(lastBackup,today())>=7;
   note(admin&&old&&(entries.length||expenses.length||stock.length)?'Backup due. Open Reports and choose “Download full backup”.':''); }
 $('backupBtn').onclick=async()=>{ if(!admin||!ready()) return;
-  try{ await dl.save({filename:'al-makkah-backup-'+today()+'.json',data:JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs,tasks})});
+  try{ await dl.save({filename:'al-makkah-backup-'+today()+'.json',data:JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs,tasks,loans})});
     await db.doc('config/backup').set({date:today()}); lastBackup=today(); remindBackup(); toast('Backup downloaded. Check your Downloads folder.'); }
   catch{ toast('Backup did not work. Try again.'); } };
 /* automatic folder backup */
@@ -1443,7 +1495,7 @@ let folder=null, folderState='', lastSig='', lastAt='', askedOnce=false, autoBus
 const folderDb=()=>new Promise((ok,no)=>{ const q=indexedDB.open('al-makkah-folder',1); q.onupgradeneeded=()=>q.result.createObjectStore('h'); q.onsuccess=()=>ok(q.result); q.onerror=()=>no(q.error); });
 async function folderGet(){ try{ const d=await folderDb(); return await new Promise((ok,no)=>{ const r=d.transaction('h').objectStore('h').get('dir'); r.onsuccess=()=>ok(r.result||null); r.onerror=()=>no(r.error); }); }catch{ return null; } }
 async function folderPut(h){ const d=await folderDb(); return new Promise((ok,no)=>{ const t=d.transaction('h','readwrite'); h?t.objectStore('h').put(h,'dir'):t.objectStore('h').delete('dir'); t.oncomplete=ok; t.onerror=()=>no(t.error); }); }
-function backupJson(){ return JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs,tasks}); }
+function backupJson(){ return JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs,tasks,loans}); }
 function autoStatus(){ const el=$('autoInfo'); if(!el) return;
   $('autoChoose').hidden=!FOLDER_OK; $('autoNow').hidden=!folder; $('autoOff').hidden=!folder;
   $('autoChoose').textContent=folder?'Change folder':'Choose backup folder';
@@ -1483,13 +1535,14 @@ $('restoreFile').onchange=async()=>{ pending=null; $('restoreBtn').hidden=true; 
   try{ const d=JSON.parse(await f.text());
     if(d.app!=='al-makkah'||!Array.isArray(d.entries)||!Array.isArray(d.expenses)||!d.entries.every(x=>valid(x,true))||!d.expenses.every(x=>valid(x,false))) throw 0;
     d.tasks=Array.isArray(d.tasks)?d.tasks.filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)):[];
+    d.loans=Array.isArray(d.loans)?d.loans.filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)):[];
     d.stock=d.stock??[]; d.refunds=Array.isArray(d.refunds)?d.refunds.filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)):[];
     if(!Array.isArray(d.stock)||!d.stock.every(x=>plain(x)&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)&&['buy','sell'].includes(x.type)&&typeof x.item==='string'&&Number.isFinite(x.qty)&&Number.isFinite(x.rate))) throw 0;
     pending=d; $('restoreBtn').hidden=false;
     $('restoreInfo').textContent=`Backup of ${isDate(d.date)?nice(d.date):'unknown date'}: ${d.entries.length} client entries, ${d.expenses.length} expenses, ${d.stock.length} stock records. Matching records will be replaced by the backup copy. Other records stay.`; }
   catch{ $('restoreInfo').textContent='This file is not a valid Al-Makkah backup.'; } };
 $('restoreBtn').onclick=async()=>{ if(!admin||!pending) return; const d=pending;
-  const rows=['entries','expenses','stock','refunds','tasks'].flatMap(c=>d[c].map(({id,...o})=>[c+'/'+id,o]));
+  const rows=['entries','expenses','stock','refunds','tasks','loans'].flatMap(c=>(d[c]||[]).map(({id,...o})=>[c+'/'+id,o]));
   if(await write(()=>db.bulk(rows),'Records restored')){ await keepNumber(num(d.lastReceipt)); pending=null; $('restoreBtn').hidden=true; $('restoreFile').value=''; $('restoreInfo').textContent=''; } };
 
 /* storage on this computer */
@@ -1568,7 +1621,7 @@ async function shrink(file){ const url=await new Promise((res,rej)=>{ const fr=n
 for(const [k] of PROF_IMGS){ $('m-'+k+'Pick').onclick=()=>$('m-'+k+'File').click();
   $('m-'+k+'File').onchange=async ev=>{ const f=ev.target.files[0]; ev.target.value=''; if(!f) return; try{ prof[k]=await shrink(f); showPic(k); toast('Picture added. Press Save profile.'); }catch(_){ toast('That file could not be read as a picture.'); } };
   $('m-'+k+'Del').onclick=()=>{ delete prof[k]; showPic(k); toast('Picture removed. Press Save profile.'); }; }
-for(const [id,kind] of [['m-mobile','phone'],['m-cnic','cnic'],['m-payNum','phone']]){ const el=$(id);
+for(const [id,kind] of [['m-mobile','phone'],['m-cnic','cnic'],['m-payNum','phone'],['l-mobile','phone'],['l-cnic','cnic'],['l-guarMob','phone']]){ const el=$(id);
   el.addEventListener('input',ev=>{ const old=el.value, at=el.selectionStart, val=live[kind](old,String(ev.inputType).startsWith('delete')); if(val===old) return; el.value=val; if(at===old.length) return;
     let after=old.slice(at).replace(/\D/g,'').length, p=val.length; while(p>0&&after>0) if(/\d/.test(val[--p])) after--; el.setSelectionRange(p,p); });
   el.addEventListener('change',()=>{ el.value=format[kind](el.value); }); }
@@ -1615,7 +1668,7 @@ suggest('s-party',()=>{ const sell=$('s-type').value==='sell', seen=new Set(), o
   return out; });
 /* names: first letter of every word is capital while typing */
 const capName=v=>v.replace(/(^|[\s\-.\/(])([a-z\u00e0-\u024f])/g,(m,p,c)=>p+c.toUpperCase());
-for(const id of ['e-name','e-refName','e-rcvName','e-courierNameOther','e-authName','s-party','s-item','x-other','m-name','m-father']){ const el=$(id); if(!el) continue;
+for(const id of ['e-name','e-refName','e-rcvName','e-courierNameOther','e-authName','s-party','s-item','x-other','m-name','m-father','l-party','l-father','l-guar']){ const el=$(id); if(!el) continue;
   el.setAttribute('autocapitalize','words'); const fix=()=>{ const v=el.value, n=capName(v); if(n!==v){ const p=el.selectionStart; el.value=n; try{ el.setSelectionRange(p,p); }catch(_){} } };
   for(const ev of ['input','change','blur','keyup','compositionend']) el.addEventListener(ev,fix); }
 for(const id of ['e-payTrx','e-courierId','e-docId','x-trx','rf-trx']){ const el=$(id); if(!el) continue; el.setAttribute('autocapitalize','characters');
@@ -1688,7 +1741,7 @@ async function enterApp(restore){ if(SB.role!=='admin'&&SB.role!=='manager'){ sb
   addEventListener('focus',()=>{ if(role) sbLoad().catch(()=>{}); });
   applyRole(); lock(); render(); showLock();
   db.doc('config/backup').onSnapshot(x=>{ lastBackup=x.exists?String(x.data().date):''; if(!isDate(lastBackup)) lastBackup=''; remindBackup(); });
-  watch('entries',v=>entries=v); watch('expenses',v=>expenses=v); watch('stock',v=>stock=v); watch('refunds',v=>refundReqs=v); watch('tasks',v=>tasks=v);
+  watch('entries',v=>entries=v); watch('expenses',v=>expenses=v); watch('stock',v=>stock=v); watch('refunds',v=>refundReqs=v); watch('tasks',v=>tasks=v); watch('loans',v=>loans=v);
   try{ const rt=sessionStorage.getItem('am-rt'); if(rt){ SB.ref=rt; await sbAuth('refresh_token',{refresh_token:rt}); await enterApp(true); } }
   catch(e){ if(e&&(e.status===400||e.status===401||e.status===403)){ try{ sessionStorage.removeItem('am-rt'); }catch{} } }
 })();
