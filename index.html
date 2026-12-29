@@ -282,7 +282,7 @@ input[readonly]{background:var(--line);cursor:default}
 </section>
 
 <section id="v-loans" hidden>
-  <div class="panel"><h2>Loan given / received <span class="mute">(admin only)</span></h2>
+  <div class="panel"><h2>Loan given / received</h2>
   <form class="grid" id="loanForm" autocomplete="off">
     <label>Loan type<select id="l-dir"><option value="given">Loan given (money paid out)</option><option value="received">Loan received (money taken in)</option></select></label>
     <label>Date<input type="date" id="l-date" required></label>
@@ -822,6 +822,13 @@ function fail(id,m){ toast(m); const el=typeof id==='string'?$(id):id; if(el){ c
 function toast(m){ $('toast').textContent=m; $('toast').hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>$('toast').hidden=true,3500); }
 const ready = () => db && loaded.entries && loaded.expenses && loaded.stock;
 
+function errText(e){ const st=e&&e.status, m=(e&&e.message)||'';
+  if(e&&e.name==='QuotaExceededError') return 'Not saved. The computer is out of storage space.';
+  if(m==='session') return 'Not saved. Your login ended. Log in again.';
+  if(st===403) return 'Not saved. This login is not allowed to save this. '+(e.detail?'('+e.detail+')':'Ask the owner.');
+  if(st===409||m==='conflict') return 'Not saved. Someone changed the same record at the same time. Try once more.';
+  if(e instanceof TypeError||/fetch|network/i.test(m)) return 'Not saved. No internet. Check the connection and try again.';
+  return 'Not saved. '+(m||'Unknown problem')+(e&&e.detail?' ('+e.detail+')':'')+'. Try again; if it repeats tell the owner.'; }
 async function write(fn, ok, adding){
   if(!role){ toast('Log in first.'); return false; }
   if(!admin && !adding){ toast('Only the admin can change or delete records.'); return false; }
@@ -829,13 +836,13 @@ async function write(fn, ok, adding){
   if(busy) return false;
   busy=true; document.body.setAttribute('aria-busy','true');
   try{ await fn(); toast(ok); return true; }
-  catch(err){ toast(err&&err.name==='QuotaExceededError' ? 'Not saved. The computer is out of storage space.' : 'Not saved. Close other copies of the register, reopen it and try again.'); return false; }
+  catch(err){ toast(errText(err)); return false; }
   finally{ busy=false; document.body.removeAttribute('aria-busy'); }
 }
 
 /* views */
-function show(){ if(location.hash==='#loans'&&admin&&!$('l-date').value) $('l-date').value=today();
-  const want=location.hash.slice(1), v = ['today','entry','records','expenses','stock','tasks','refunds','reports','manager','shop','loans'].includes(want)&&((want!=='manager'&&want!=='shop'&&want!=='loans')||admin) ? want : 'today';
+function show(){ if(location.hash==='#loans'&&role&&!$('l-date').value) $('l-date').value=today();
+  const want=location.hash.slice(1), v = ['today','entry','records','expenses','stock','tasks','refunds','reports','manager','shop','loans'].includes(want)&&((want!=='manager'&&want!=='shop')||admin) ? want : 'today';
   document.querySelectorAll('main>section').forEach(s=>s.hidden = s.id!=='v-'+v);
   document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   if(v==='manager') loadProfile();
@@ -917,7 +924,7 @@ function stockInfo(){ const sell=$('s-type').value==='sell', it=ledger(stock).it
 var loans=[];
 const loanPaid=l=>(l.repayments||[]).reduce((a,r)=>a+num(r.amount),0), loanBal=l=>Math.max(0,num(l.amount)-loanPaid(l));
 function loanTotals(t){ let out=0,inn=0; for(const l of loans){ if(l.date===t){ if(l.dir==='given') out+=num(l.amount); else inn+=num(l.amount); } for(const r of (l.repayments||[])) if(r.date===t){ if(l.dir==='given') inn+=num(r.amount); else out+=num(r.amount); } } return {out,inn}; }
-function renderLoans(){ if(!admin) return; const t=today(), open=loans.filter(l=>loanBal(l)>0), sum=d=>open.filter(l=>l.dir===d).reduce((a,l)=>a+loanBal(l),0), over=open.filter(l=>l.due&&l.due<t).length, lt=loanTotals(t);
+function renderLoans(){ if(!role) return; const t=today(), open=loans.filter(l=>loanBal(l)>0), sum=d=>open.filter(l=>l.dir===d).reduce((a,l)=>a+loanBal(l),0), over=open.filter(l=>l.due&&l.due<t).length, lt=loanTotals(t);
   $('loanStats').innerHTML=stat('Still to get back (loans given)',sum('given'),'warn')+stat('Still to pay back (loans received)',sum('received'),'bad')+stat('Paid out today',lt.out)+stat('Received today',lt.inn)+(over?'<div class="stat"><span>Overdue loans</span><b class="bad">'+over+'</b></div>':'');
   const fd=$('lf-dir').value, fs=$('lf-st').value, q=($('lf-q').value||'').trim().toLowerCase(), dq=q.replace(/\D/g,'');
   const list=loans.filter(l=>(!fd||l.dir===fd)&&(!fs||(fs==='open')===(loanBal(l)>0))&&(!q||[l.party,l.father,l.purpose].join(' ').toLowerCase().includes(q)||(dq.length>=4&&[l.cnic,l.mobile].some(v=>String(v||'').replace(/\D/g,'').includes(dq))))).sort((a,b)=>(loanBal(b)>0)-(loanBal(a)>0)||String(b.date).localeCompare(String(a.date)));
@@ -927,16 +934,16 @@ $('lf-dir').onchange=$('lf-st').onchange=renderLoans; $('lf-q').oninput=renderLo
 const loanLabel=()=>{ $('l-partyLbl').textContent=$('l-dir').value==='given'?'Given to (name)':'Received from (name)'; };
 $('l-dir').onchange=loanLabel;
 function resetLoan(){ $('loanForm').reset(); $('l-date').value=today(); loanLabel(); }
-$('loanForm').onsubmit=async ev=>{ ev.preventDefault(); if(!admin) return toast('Only the admin can record loans.');
-  const o={dir:$('l-dir').value,date:$('l-date').value,party:$('l-party').value.trim().replace(/\s+/g,' '),father:$('l-father').value.trim(),cnic:$('l-cnic').value.trim(),mobile:$('l-mobile').value.trim(),addr:$('l-addr').value.trim(),amount:num($('l-amt').value),mode:$('l-mode').value,trx:$('l-trx').value.trim().toUpperCase(),due:$('l-due').value,purpose:$('l-purpose').value.trim(),guar:$('l-guar').value.trim(),guarMob:$('l-guarMob').value.trim(),note:$('l-note').value.trim(),repayments:[],createdAt:Date.now(),by:'Admin',...stampNew()};
+$('loanForm').onsubmit=async ev=>{ ev.preventDefault(); if(!role) return toast('Log in first.');
+  const o={dir:$('l-dir').value,date:$('l-date').value,party:$('l-party').value.trim().replace(/\s+/g,' '),father:$('l-father').value.trim(),cnic:$('l-cnic').value.trim(),mobile:$('l-mobile').value.trim(),addr:$('l-addr').value.trim(),amount:num($('l-amt').value),mode:$('l-mode').value,trx:$('l-trx').value.trim().toUpperCase(),due:$('l-due').value,purpose:$('l-purpose').value.trim(),guar:$('l-guar').value.trim(),guarMob:$('l-guarMob').value.trim(),note:$('l-note').value.trim(),repayments:[],createdAt:Date.now(),by:admin?'Admin':'Manager',...stampNew()};
   if(!o.party) return fail('l-party','Enter the name of the person.'); if(o.amount<=0) return fail('l-amt','Enter the loan amount.');
   if(o.due&&o.due<o.date) return fail('l-due','Return due date is before the loan date.');
-  if(await write(()=>db.collection('loans').doc().set(o),'Loan saved')) resetLoan(); };
-$('loanList').addEventListener('click',async ev=>{ const b=ev.target.closest('[data-lrep],[data-lrepok]'); if(!b||!admin) return;
+  if(await write(()=>db.collection('loans').doc().set(o),'Loan saved',true)) resetLoan(); };
+$('loanList').addEventListener('click',async ev=>{ const b=ev.target.closest('[data-lrep],[data-lrepok]'); if(!b||!role) return;
   if(b.dataset.lrep){ const sp=b.parentElement; sp.innerHTML=`<input type="number" min="1" step="1" class="lr-amt" style="width:7rem" placeholder="Amount"> <input type="date" class="lr-date" value="${today()}"> <input class="lr-note" placeholder="Note" style="width:8rem"> <button type="button" data-lrepok="${esc(b.dataset.lrep)}">Save</button>`; sp.querySelector('input').focus(); return; }
   const sp=b.parentElement, l=loans.find(x=>x.id===b.dataset.lrepok); if(!l) return; const a=num(sp.querySelector('.lr-amt').value), d=sp.querySelector('.lr-date').value;
   if(a<=0||a>loanBal(l)) return fail(sp.querySelector('.lr-amt'),'Enter an amount up to the balance of '+rs(loanBal(l))+'.'); if(!d) return fail(sp.querySelector('.lr-date'),'Enter the date.');
-  await write(()=>db.collection('loans').doc(l.id).update({repayments:[...(l.repayments||[]),{date:d,amount:a,note:sp.querySelector('.lr-note').value.trim(),by:'Admin'}]}),'Repayment saved'); });
+  await write(()=>db.collection('loans').doc(l.id).update({repayments:[...(l.repayments||[]),{date:d,amount:a,note:sp.querySelector('.lr-note').value.trim(),by:admin?'Admin':'Manager'}]}),'Repayment saved',true); });
 let sellFor=null, paidTouched=false;
 $('s-paid').addEventListener('input',()=>{ paidTouched=true; });
 function resetStock(){ sellFor=null; paidTouched=false; $('stockForm').reset(); autoRate=''; $('s-type').options[0].disabled=!admin; $('s-type').value=admin?'buy':'sell'; $('s-date').value=today(); stockInfo(); }
@@ -1448,9 +1455,9 @@ function showLock(){ if(role) return;
   $('codeBox').hidden=true; $('recoverForm').hidden=true; $('forgot').hidden=true;
   const need=!SB.url||!SB.key; $('setupForm').hidden=!need; $('loginForm').hidden=need;
   $('lockTitle').textContent=need?'Connect the database':'Shop register login';
-  $('lockMsg').textContent=need?'Paste the Project URL and the anon public key from Supabase (Project Settings, API). You do this once on each device.':'Log in with your admin or manager email and password.'; }
+  $('lockMsg').textContent=need?'Paste the Project URL and the anon public key from Supabase (Project Settings, API). You do this once on each device.':'Log in with your admin or manager email and password.'; bioUI(); }
 function applyRole(){ admin=role==='admin';
-  $('backupPanel').hidden=!admin; $('app').hidden=!role; $('session').hidden=!role; $('lockScreen').hidden=!!role; $('pinPanel').hidden=true; $('navMgr').hidden=!admin; $('navShop').hidden=!admin; $('navLoans').hidden=!admin; show();
+  $('backupPanel').hidden=!admin; $('app').hidden=!role; $('session').hidden=!role; $('lockScreen').hidden=!!role; $('pinPanel').hidden=true; $('navMgr').hidden=!admin; $('navShop').hidden=!admin; $('navLoans').hidden=!role; bioUI(); show();
   $('role').textContent=role?'Logged in: '+(admin?'Admin':'Manager (view and add only)'):'';
   $('exportRow').hidden=!dl||!admin; if(!admin){ pending=null; $('restoreFile').value=''; $('restoreInfo').textContent=''; $('restoreBtn').hidden=true; } remindBackup(); if(role&&!deviceName) askDevice(); }
 let tries=0, waitUntil=0, lastUse=0;
@@ -1689,14 +1696,14 @@ try{ const c=JSON.parse(localStorage.getItem('am-sb')||'{}'); SB.url=PRESET.url|
 const sbHead=(extra={})=>({apikey:SB.key,Authorization:'Bearer '+(SB.tok||SB.key),'Content-Type':'application/json',...extra});
 async function sbAuth(grant,body){ const r=await fetch(SB.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.error_description||j.msg||'Login failed'),{status:r.status});
-  SB.tok=j.access_token; SB.ref=j.refresh_token; SB.exp=Date.now()+(j.expires_in||3600)*1000; SB.role=j.user?.app_metadata?.role||''; SB.email=j.user?.email||SB.email||''; try{ if(SB.ref) sessionStorage.setItem('am-rt',SB.ref); }catch{} return j; }
+  SB.tok=j.access_token; SB.ref=j.refresh_token; try{ const b=bioGet(); if(b&&j.user?.email===b.email&&SB.ref){ b.rt=SB.ref; bioSet(b); } }catch{} SB.exp=Date.now()+(j.expires_in||3600)*1000; SB.role=j.user?.app_metadata?.role||''; SB.email=j.user?.email||SB.email||''; try{ if(SB.ref) sessionStorage.setItem('am-rt',SB.ref); }catch{} return j; }
 async function sbFresh(){ if(SB.tok&&Date.now()>SB.exp-60000){ try{ await sbAuth('refresh_token',{refresh_token:SB.ref}); }catch{ forceOut('Your session ended. Log in again.'); throw new Error('session'); } } }
 function forceOut(m){ if(role){ logout(); } toast(m); }
 async function sbReq(method,path,body,extra){ await sbFresh();
   const r=await fetch(SB.url+'/rest/v1/'+path,{method,headers:sbHead(extra),body:body===undefined?undefined:JSON.stringify(body)});
   if(r.status===401){ forceOut('Your session ended. Log in again.'); throw new Error('session'); }
   if(r.status===409){ sbLoad().catch(()=>{}); throw Object.assign(new Error('conflict'),{status:409}); }
-  if(!r.ok) throw Object.assign(new Error('request '+r.status),{status:r.status});
+  if(!r.ok){ let d=''; try{ const j=await r.json(); d=j.message||j.hint||''; }catch{} throw Object.assign(new Error('request '+r.status),{status:r.status,detail:String(d).slice(0,120)}); }
   return r; }
   window.profAPI={ get:async()=>{ const r=await sbReq('GET','docs?select=data&path=eq.config/managerProfile'); const a=await r.json(); return a[0]?.data||null; },
     set:async v=>{ await sbReq('POST','docs?on_conflict=path',[{path:'config/managerProfile',data:v}],{Prefer:'resolution=merge-duplicates,return=minimal'}); } };
@@ -1718,9 +1725,26 @@ function sbDb(){
     const q={orderBy:()=>q,limit:()=>q,where:()=>q,get:async()=>snap(),onSnapshot:subscribe(snap),doc:(id=newId())=>ref(c+'/'+id)}; return q; };
   return {doc:ref,collection,bulk:commit,load,clear:()=>{ mem.clear(); sig=''; fire(); }};
 }
+/* fingerprint / face unlock: this phone only. The phone's own lock screen is asked each time; the saved login is released only after it passes. */
+const BIO_OK=!!(window.PublicKeyCredential&&navigator.credentials&&(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches));
+function bioGet(){ try{ return JSON.parse(localStorage.getItem('am-bio')||'null'); }catch{ return null; } }
+function bioSet(v){ try{ v?localStorage.setItem('am-bio',JSON.stringify(v)):localStorage.removeItem('am-bio'); }catch{} }
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))), unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)), rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+function bioUI(){ try{ const g=$('bio-go'), t=$('bioToggle'); if(g) g.hidden=!(BIO_OK&&bioGet()&&!role); if(t){ t.hidden=!(BIO_OK&&role); t.textContent=bioGet()?'Turn off fingerprint login':'Turn on fingerprint login'; } }catch{} }
+async function bioToggle(){ if(bioGet()){ bioSet(null); bioUI(); return toast('Fingerprint login is off on this phone.'); }
+  if(!SB.ref||!role) return toast('Log in first.');
+  try{ if(PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()) return toast('This phone has no fingerprint or screen lock set up. Set one in the phone settings first.');
+    const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Al-Makkah Register'},user:{id:rnd(16),name:SB.email||'user',displayName:SB.email||'user'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+    bioSet({id:b64(c.rawId),rt:SB.ref,email:SB.email}); bioUI(); toast('Fingerprint login is on for this phone.'); }
+  catch(e){ toast('Fingerprint login was not turned on'+(e&&e.name==='NotAllowedError'?' (cancelled).':'. '+((e&&e.message)||'')).slice(0,140)); } }
+async function bioLogin(){ const b=bioGet(); if(!b) return;
+  try{ await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(b.id),transports:['internal']}],userVerification:'required',timeout:60000}}); }
+  catch(e){ return toast('Fingerprint not accepted. Use your email and password.'); }
+  try{ SB.email=b.email; await sbAuth('refresh_token',{refresh_token:b.rt}); if(!await enterApp()) toast('This account has no role yet.'); }
+  catch(e){ if(e&&(e.status===400||e.status===401||e.status===403)){ bioSet(null); bioUI(); toast('Saved fingerprint login expired. Log in with email and password, then turn it on again.'); } else if(e.message!=='session') toast('Could not log in. Check the internet and try again.'); } }
 const sbLoad=()=>db.load();
 function sbOut(){ try{ sessionStorage.removeItem('am-rt'); }catch{} clearInterval(SB.timer); const t=SB.tok; SB.tok=SB.ref=''; SB.role=''; SB.exp=0;
-  if(t) fetch(SB.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t}}).catch(()=>{});
+  if(t&&!bioGet()) fetch(SB.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+t}}).catch(()=>{});
   db.clear(); }
 async function enterApp(restore){ if(SB.role!=='admin'&&SB.role!=='manager'){ sbOut(); return false; }
   await sbLoad(); role=SB.role; loginName=SB.email||''; lastUse=Date.now(); applyRole(); resetEntry(); resetExp(); resetStock(); render(); if(!restore) go('today');
@@ -1728,7 +1752,7 @@ async function enterApp(restore){ if(SB.role!=='admin'&&SB.role!=='manager'){ sb
 (async()=>{
   dl=saveFile; owner=false; role=null; db=sbDb(); $('status').hidden=false;
   $('setupForm').innerHTML='<label>Project URL<input id="s-url" type="url" placeholder="https://xxxx.supabase.co" required></label><label>Anon public key<input id="s-key" autocomplete="off" required></label><button>Connect</button>';
-  $('loginForm').innerHTML='<label>Email<input id="s-email" type="email" autocomplete="username" required></label><label>Password<input id="s-pass" type="password" autocomplete="current-password" required></label><button id="l-go">Log in</button>';
+  $('loginForm').innerHTML='<label>Email<input id="s-email" type="email" autocomplete="username" required></label><label>Password<input id="s-pass" type="password" autocomplete="current-password" required></label><button id="l-go">Log in</button><button type="button" class="alt" id="bio-go" hidden>Log in with fingerprint</button>';
   $('setupForm').onsubmit=ev=>{ ev.preventDefault(); const u=$('s-url').value.trim().replace(/\/+$/,''), k=$('s-key').value.trim();
     if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(u)) return toast('The Project URL looks like https://abcd.supabase.co');
     if(k.length<30||/service_role/i.test(k)) return toast('Use the anon public key, not the service key.');
@@ -1738,6 +1762,7 @@ async function enterApp(restore){ if(SB.role!=='admin'&&SB.role!=='manager'){ sb
       if(!await enterApp()) return toast('This account has no role yet. Ask the owner to make it admin or manager.'); }
     catch(e){ if(e.message!=='session') toast(e.status===400||e.status===401?'Wrong email or password.':'Could not log in. Check the internet and try again.'); }
     finally{ $('l-go').disabled=false; } };
+  $('bio-go').onclick=bioLogin; { const b=document.createElement('button'); b.type='button'; b.className='alt small'; b.id='bioToggle'; b.hidden=true; b.onclick=bioToggle; $('session').insertBefore(b,$('logout')); }
   addEventListener('focus',()=>{ if(role) sbLoad().catch(()=>{}); });
   applyRole(); lock(); render(); showLock();
   db.doc('config/backup').onSnapshot(x=>{ lastBackup=x.exists?String(x.data().date):''; if(!isDate(lastBackup)) lastBackup=''; remindBackup(); });
