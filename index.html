@@ -273,6 +273,9 @@ input[readonly]{background:var(--line);cursor:default}
     <label id="s-paidWrap">Paid now (Rs)<input type="number" min="0" step="0.01" id="s-paid"></label>
     <label id="s-remWrap">Remaining to pay (Rs, automatic)<input id="s-rem" readonly></label>
     <label><span id="s-partyLabel">Bought from (optional)</span><input id="s-party" autocomplete="off"></label>
+    <label>Seller shop / company<input id="s-pShop" autocomplete="off" autocapitalize="words"></label>
+    <label>Seller mobile<input id="s-pMobile" type="tel" placeholder="+92-300-0000000"></label>
+    <label class="wide">Seller address<input id="s-pAddr" autocomplete="off"></label>
     <label>Remarks<input id="s-note"></label>
     <div class="wide mute" id="s-info" role="status"></div>
     <div class="row wide"><button id="stockSave">Save</button><button type="button" class="alt" id="stockCancel">Clear</button></div>
@@ -895,10 +898,10 @@ function renderStock(){ const L=ledger(stock), items=[...L.items.values()].sort(
   const price=i=>{ const v=sellingRate(itemKey(i.name)); return v===null?'-':'Rs '+v.toLocaleString('en-PK'); };
   const cols=[['Item',i=>esc(i.name),'txt'],['Selling rate',price,'n'],['In hand',i=>i.qty,'n'],...(admin?[['Bought',i=>i.bought,'n'],['Sold',i=>i.sold,'n'],['Average cost',i=>i.qty>0?rs(i.value/i.qty):'-','n'],['Stock value',i=>rs(Math.max(0,i.value)),'n'],['Profit on sales',i=>rs(i.profit),'n']]:[])];
   const owing=admin?stock.reduce((a,r)=>a+owed(r),0):0;
-  $('stockSummary').innerHTML=(owing>0?`<p class="bad"><strong>Owed to suppliers: ${rs(owing)}</strong></p>`:'')+(items.length?table(cols.map(c=>`<th class="${c[2]}">${c[0]}</th>`).join(''),items.map(i=>'<tr>'+cols.map(c=>`<td class="${c[2]}">${c[1](i)}</td>`).join('')+'</tr>').join('')):empty('No stock yet. The admin records a purchase first.'));
+  $('stockSummary').innerHTML=(owing>0?`<p class="bad"><strong>Owed to suppliers: ${rs(owing)}</strong></p>`+sellerOwed():'')+(items.length?table(cols.map(c=>`<th class="${c[2]}">${c[0]}</th>`).join(''),items.map(i=>'<tr>'+cols.map(c=>`<td class="${c[2]}">${c[1](i)}</td>`).join('')+'</tr>').join('')):empty('No stock yet. The admin records a purchase first.'));
   const shown=admin?stock:stock.filter(r=>r.type==='sell');
   $('stockList').innerHTML=shown.length?table('<th>Date</th><th>Buy / Sell</th><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Total</th><th>From / To</th><th>Remarks</th><th></th>',
-    shown.map(r=>`<tr><td>${nice(r.date)}${srcLine(r)}</td><td>${r.type==='sell'?'Sell':'Buy'}</td><td class="txt">${esc(r.item)}</td><td class="n">${num(r.qty)}</td><td class="n">${num(r.rate).toLocaleString('en-PK')}</td><td class="n">${rs(stockAmt(r))}${r.type!=='sell'&&owed(r)>0?`<br><span class="mute">Paid ${rs(paidOf(r))}</span><br><strong class="bad">Remaining ${rs(owed(r))}</strong>${admin?`<br><span data-spayBox="${esc(r.id)}"><button type="button" class="alt" data-spay="${esc(r.id)}">Pay</button></span>`:''}`:''}${num(r.discount)?`<br><span class="mute">Discount ${rs(num(r.discount))} (${pct(num(r.discount),num(r.qty)*num(r.rate))})</span>`:''}</td><td class="txt">${esc(r.party)}${r.clientReceipt?'<br><span class="mute">Client '+esc(r.clientReceipt)+'</span>':''}</td><td class="txt">${esc(r.note)}</td><td>${admin?delBtn('stock/'+r.id):esc(r.by)}</td></tr>`).join('')):empty('Saved records will appear here.');
+    shown.map(r=>`<tr><td>${nice(r.date)}${srcLine(r)}</td><td>${r.type==='sell'?'Sell':'Buy'}</td><td class="txt">${esc(r.item)}</td><td class="n">${num(r.qty)}</td><td class="n">${num(r.rate).toLocaleString('en-PK')}</td><td class="n">${rs(stockAmt(r))}${r.type!=='sell'&&owed(r)>0?`<br><span class="mute">Paid ${rs(paidOf(r))}</span><br><strong class="bad">Remaining ${rs(owed(r))}</strong>${admin?`<br><span data-spayBox="${esc(r.id)}"><button type="button" class="alt" data-spay="${esc(r.id)}">Pay</button></span>`:''}`:''}${num(r.discount)?`<br><span class="mute">Discount ${rs(num(r.discount))} (${pct(num(r.discount),num(r.qty)*num(r.rate))})</span>`:''}</td><td class="txt">${esc(r.party)}${r.partyShop?'<br>'+esc(r.partyShop):''}${r.partyMobile?'<br>'+esc(r.partyMobile):''}${r.partyAddr?'<br>'+esc(r.partyAddr):''}${r.clientReceipt?'<br><span class="mute">Client '+esc(r.clientReceipt)+'</span>':''}</td><td class="txt">${esc(r.note)}</td><td>${admin?delBtn('stock/'+r.id):esc(r.by)}</td></tr>`).join('')):empty('Saved records will appear here.');
   const from=$('r-from').value, to=$('r-to').value, R=stock.filter(r=>(!from||r.date>=from)&&(!to||r.date<=to));
   const sum=t=>R.filter(r=>r.type===t).reduce((a,r)=>a+stockAmt(r),0), gain=R.reduce((a,r)=>a+(L.profit.get(r.id)||0),0);
   $('repStock').innerHTML=R.length?table('<th>Item</th><th class="n">Amount</th>',(admin?[['Stock bought',sum('buy')],['Stock sold',sum('sell')],['Profit on stock sold (by average cost)',gain]]:[['Stock sold',sum('sell')]]).map(([l,v])=>`<tr><td class="txt">${l}</td><td class="n">${rs(v)}</td></tr>`).join('')):empty('No stock buying or selling in these dates.');
@@ -913,7 +916,7 @@ function fetchRate(sell){ const el=$('s-rate'), v=sell?sellingRate(itemKey($('s-
 function stockInfo(){ const sell=$('s-type').value==='sell', it=ledger(stock).items.get(itemKey($('s-item').value));
   $('s-rateLabel').textContent=sell?'Selling rate of one (Rs)':'Buying rate of one (Rs)';
   $('s-sellWrap').hidden=sell; $('s-sellRate').required=!sell; $('s-rate').readOnly=!admin; $('s-type').options[0].disabled=!admin;
-  $('s-partyLabel').textContent=sell?'Sold to (optional)':'Bought from (optional)';
+  $('s-partyLabel').textContent=sell?'Sold to (optional)':'Bought from (seller name)'; for(const id of ['s-pShop','s-pMobile','s-pAddr']) $(id).closest('label').hidden=sell;
   $('stockItems').innerHTML=[...ledger(stock).items.values()].filter(i=>!sell||i.qty>0).map(i=>`<option value="${esc(i.name)}">${i.qty} in hand</option>`).join('');
   fetchRate(sell);
   $('s-discWrap').hidden=$('s-pctWrap').hidden=!(sell&&admin);
@@ -957,7 +960,18 @@ $('loanList').addEventListener('click',async ev=>{ const b=ev.target.closest('[d
   await write(()=>db.collection('loans').doc(l.id).update({repayments:[...(l.repayments||[]),{date:d,amount:a,note:sp.querySelector('.lr-note').value.trim(),by:admin?'Admin':'Manager'}]}),'Repayment saved',true); });
 let sellFor=null, paidTouched=false;
 $('s-paid').addEventListener('input',()=>{ paidTouched=true; });
-function resetStock(){ sellFor=null; paidTouched=false; $('stockForm').reset(); autoRate=''; $('s-type').options[0].disabled=!admin; $('s-type').value=admin?'buy':'sell'; $('s-date').value=today(); stockInfo(); }
+/* sellers: details saved with each purchase and fetched again for the same seller */
+function sellerOwed(){ const m=new Map(); for(const r of stock){ if(r.type==='sell'||owed(r)<=0) continue; const k=(r.party||'(no name)').toLowerCase(), v=m.get(k)||{n:r.party||'(no name)',amt:0,mob:'',shop:''}; v.amt+=owed(r); v.mob=v.mob||r.partyMobile||''; v.shop=v.shop||r.partyShop||''; m.set(k,v); }
+  return '<ul class="mute">'+[...m.values()].sort((a,b)=>b.amt-a.amt).map(v=>`<li>${esc(v.n)}${v.shop?' ('+esc(v.shop)+')':''}${v.mob?' · '+esc(v.mob):''}: <strong>${rs(v.amt)}</strong></li>`).join('')+'</ul>'; }
+var sAuto={};
+function sellerFill(by){ if($('s-type').value==='sell') return; const buys=stock.filter(r=>r.type!=='sell').sort(sortNew);
+  const v=by==='name'?norm.name($('s-party').value):norm.mobile($('s-pMobile').value); if(!v) return;
+  const hit=buys.filter(r=>by==='name'?norm.name(r.party)===v:norm.mobile(r.partyMobile)===v); if(!hit.length) return; const pick=k=>(hit.find(r=>r[k])||{})[k]||''; let n=0;
+  for(const [k,id] of [['party','s-party'],['partyShop','s-pShop'],['partyMobile','s-pMobile'],['partyAddr','s-pAddr']]){ const el=$(id), val=pick(k); if(!val||(by==='name'&&k==='party')||(by==='mobile'&&k==='partyMobile')) continue; if(!el.value||el.value===sAuto[k]){ el.value=val; sAuto[k]=val; n++; } }
+  if(n) toast('Seller details fetched.'); }
+$('s-party').addEventListener('input',()=>{ delete sAuto.party; setTimeout(()=>sellerFill('name'),0); });
+$('s-pMobile').addEventListener('input',()=>{ delete sAuto.partyMobile; setTimeout(()=>sellerFill('mobile'),0); });
+function resetStock(){ sAuto={}; sellFor=null; paidTouched=false; $('stockForm').reset(); autoRate=''; $('s-type').options[0].disabled=!admin; $('s-type').value=admin?'buy':'sell'; $('s-date').value=today(); stockInfo(); }
 $('stockForm').addEventListener('input',stockInfo);
 $('stockList').addEventListener('click',async ev=>{ const b=ev.target.closest('[data-spay],[data-spayok]'); if(!b||!admin) return;
   if(b.dataset.spay){ b.parentElement.innerHTML=`<input type="number" min="1" step="0.01" class="spay-amt" style="width:7rem" placeholder="Amount"> <button type="button" data-spayok="${esc(b.dataset.spay)}">Save</button>`; b.parentElement?.querySelector?.('input')?.focus(); return; }
@@ -968,6 +982,7 @@ $('s-type').addEventListener('change',()=>{ $('s-rate').value=''; autoRate=''; s
 $('stockCancel').onclick=resetStock;
 $('stockForm').onsubmit=async ev=>{ ev.preventDefault();
   const o={type:$('s-type').value,date:$('s-date').value,item:$('s-item').value.trim().replace(/\s+/g,' '),qty:num($('s-qty').value),rate:num($('s-rate').value),party:$('s-party').value.trim(),note:$('s-note').value.trim(),createdAt:Date.now(),by:admin?'Admin':'Manager',...stampNew()};
+  if($('s-type').value!=='sell'){ o.partyShop=$('s-pShop').value.trim(); o.partyMobile=$('s-pMobile').value.trim(); o.partyAddr=$('s-pAddr').value.trim(); }
   if(!o.item) return fail('s-item','Enter the item name.');
   if(!admin){ const v=sellingRate(itemKey(o.item)); if(o.type!=='sell') return toast('Only the admin can buy stock.'); if(v===null) return toast('Selling rate is not set. Ask the admin.'); o.rate=v; }
   if(o.type==='sell'&&sellFor&&o.party===sellFor.name){ o.clientId=sellFor.id; o.clientReceipt=sellFor.receipt; }
