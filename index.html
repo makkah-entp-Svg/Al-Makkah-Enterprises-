@@ -882,7 +882,7 @@ function totals(from,to){
 }
 
 const stockAmt=r=>num(r.qty)*num(r.rate)-num(r.discount);
-const paidOf=r=>r.paid===undefined?stockAmt(r):Math.min(num(r.paid),stockAmt(r)), owed=r=>r.type==='sell'?0:Math.max(0,Math.round((stockAmt(r)-paidOf(r))*100)/100);
+const paidOf=r=>r.paid===undefined?stockAmt(r):Math.min(num(r.paid),stockAmt(r)), advLeft=r=>r.type==='sell'?0:Math.max(0,Math.round((num(r.advance)-num(r.advUsed))*100)/100), owed=r=>r.type==='sell'?0:Math.max(0,Math.round((stockAmt(r)-paidOf(r))*100)/100);
 /* stock: average cost method, worked out in date order */
 const itemKey=v=>String(v??'').trim().toLowerCase().replace(/\s+/g,' ');
 function ledger(list){ const items=new Map(), profit=new Map(); let short=null;
@@ -898,10 +898,10 @@ function renderStock(){ const L=ledger(stock), items=[...L.items.values()].sort(
   const price=i=>{ const v=sellingRate(itemKey(i.name)); return v===null?'-':'Rs '+v.toLocaleString('en-PK'); };
   const cols=[['Item',i=>esc(i.name),'txt'],['Selling rate',price,'n'],['In hand',i=>i.qty,'n'],...(admin?[['Bought',i=>i.bought,'n'],['Sold',i=>i.sold,'n'],['Average cost',i=>i.qty>0?rs(i.value/i.qty):'-','n'],['Stock value',i=>rs(Math.max(0,i.value)),'n'],['Profit on sales',i=>rs(i.profit),'n']]:[])];
   const owing=admin?stock.reduce((a,r)=>a+owed(r),0):0;
-  $('stockSummary').innerHTML=(owing>0?`<p class="bad"><strong>Owed to suppliers: ${rs(owing)}</strong></p>`+sellerOwed():'')+(items.length?table(cols.map(c=>`<th class="${c[2]}">${c[0]}</th>`).join(''),items.map(i=>'<tr>'+cols.map(c=>`<td class="${c[2]}">${c[1](i)}</td>`).join('')+'</tr>').join('')):empty('No stock yet. The admin records a purchase first.'));
+  $('stockSummary').innerHTML=(owing>0?`<p class="bad"><strong>Owed to suppliers: ${rs(owing)}</strong></p>`:'')+sellerOwed()+(items.length?table(cols.map(c=>`<th class="${c[2]}">${c[0]}</th>`).join(''),items.map(i=>'<tr>'+cols.map(c=>`<td class="${c[2]}">${c[1](i)}</td>`).join('')+'</tr>').join('')):empty('No stock yet. The admin records a purchase first.'));
   const shown=admin?stock:stock.filter(r=>r.type==='sell');
   $('stockList').innerHTML=shown.length?table('<th>Date</th><th>Buy / Sell</th><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Total</th><th>From / To</th><th>Remarks</th><th></th>',
-    shown.map(r=>`<tr><td>${nice(r.date)}${srcLine(r)}</td><td>${r.type==='sell'?'Sell':'Buy'}</td><td class="txt">${esc(r.item)}</td><td class="n">${num(r.qty)}</td><td class="n">${num(r.rate).toLocaleString('en-PK')}</td><td class="n">${rs(stockAmt(r))}${r.type!=='sell'&&owed(r)>0?`<br><span class="mute">Paid ${rs(paidOf(r))}</span><br><strong class="bad">Remaining ${rs(owed(r))}</strong>${admin?`<br><span data-spayBox="${esc(r.id)}"><button type="button" class="alt" data-spay="${esc(r.id)}">Pay</button></span>`:''}`:''}${num(r.discount)?`<br><span class="mute">Discount ${rs(num(r.discount))} (${pct(num(r.discount),num(r.qty)*num(r.rate))})</span>`:''}</td><td class="txt">${esc(r.party)}${r.partyShop?'<br>'+esc(r.partyShop):''}${r.partyMobile?'<br>'+esc(r.partyMobile):''}${r.partyAddr?'<br>'+esc(r.partyAddr):''}${r.clientReceipt?'<br><span class="mute">Client '+esc(r.clientReceipt)+'</span>':''}</td><td class="txt">${esc(r.note)}</td><td>${admin?delBtn('stock/'+r.id):esc(r.by)}</td></tr>`).join('')):empty('Saved records will appear here.');
+    shown.map(r=>`<tr><td>${nice(r.date)}${srcLine(r)}</td><td>${r.type==='sell'?'Sell':'Buy'}</td><td class="txt">${esc(r.item)}</td><td class="n">${num(r.qty)}</td><td class="n">${num(r.rate).toLocaleString('en-PK')}</td><td class="n">${rs(stockAmt(r))}${r.type!=='sell'&&owed(r)>0?`<br><span class="mute">Paid ${rs(paidOf(r))}</span><br><strong class="bad">Remaining ${rs(owed(r))}</strong>${admin?`<br><span data-spayBox="${esc(r.id)}"><button type="button" class="alt" data-spay="${esc(r.id)}">Pay</button></span>`:''}`:''}${r.type!=='sell'&&num(r.advance)?`<br><span class="mute">Advance kept ${rs(num(r.advance))}${num(r.advUsed)?' (left '+rs(advLeft(r))+')':''}</span>`:''}${num(r.discount)?`<br><span class="mute">Discount ${rs(num(r.discount))} (${pct(num(r.discount),num(r.qty)*num(r.rate))})</span>`:''}</td><td class="txt">${esc(r.party)}${r.partyShop?'<br>'+esc(r.partyShop):''}${r.partyMobile?'<br>'+esc(r.partyMobile):''}${r.partyAddr?'<br>'+esc(r.partyAddr):''}${r.clientReceipt?'<br><span class="mute">Client '+esc(r.clientReceipt)+'</span>':''}</td><td class="txt">${esc(r.note)}</td><td>${admin?delBtn('stock/'+r.id):esc(r.by)}</td></tr>`).join('')):empty('Saved records will appear here.');
   const from=$('r-from').value, to=$('r-to').value, R=stock.filter(r=>(!from||r.date>=from)&&(!to||r.date<=to));
   const sum=t=>R.filter(r=>r.type===t).reduce((a,r)=>a+stockAmt(r),0), gain=R.reduce((a,r)=>a+(L.profit.get(r.id)||0),0);
   $('repStock').innerHTML=R.length?table('<th>Item</th><th class="n">Amount</th>',(admin?[['Stock bought',sum('buy')],['Stock sold',sum('sell')],['Profit on stock sold (by average cost)',gain]]:[['Stock sold',sum('sell')]]).map(([l,v])=>`<tr><td class="txt">${l}</td><td class="n">${rs(v)}</td></tr>`).join('')):empty('No stock buying or selling in these dates.');
@@ -923,7 +923,7 @@ function stockInfo(){ const sell=$('s-type').value==='sell', it=ledger(stock).it
   const gross=num($('s-qty').value)*num($('s-rate').value), d=sell&&admin?num($('s-discount').value):0;
   $('s-discPct').value=pct(d,gross); $('s-total').value=Math.round((gross-d)*100)/100;
   $('s-paidWrap').hidden=$('s-remWrap').hidden=sell; if(!sell){ if(!paidTouched) $('s-paid').value=$('s-total').value; $('s-rem').value=Math.max(0,Math.round(($('s-total').value-num($('s-paid').value))*100)/100); }
-  $('s-info').textContent=!$('s-item').value.trim()?'':it?`In hand: ${it.qty}${admin&&it.qty>0?' · average cost '+rs(it.value/it.qty):''}${sell&&!admin&&!autoRate?' · selling rate not set, ask the admin':''}`:sell?'This item has not been bought yet.':'New item.'; { const ex=num($('s-paid').value)-num($('s-total').value); if(!sell&&ex>0) $('s-info').textContent+=' · Extra '+rs(ex)+' will clear older unpaid purchases (oldest first, same supplier first).'; } }
+  $('s-info').textContent=!$('s-item').value.trim()?'':it?`In hand: ${it.qty}${admin&&it.qty>0?' · average cost '+rs(it.value/it.qty):''}${sell&&!admin&&!autoRate?' · selling rate not set, ask the admin':''}`:sell?'This item has not been bought yet.':'New item.'; { const ex=num($('s-paid').value)-num($('s-total').value); if(!sell&&ex>0) $('s-info').textContent+=' · Extra '+rs(ex)+' will clear older unpaid purchases (oldest first, same seller first). Anything left stays as advance with the seller.'; } }
 var loans=[];
 const loanPaid=l=>(l.repayments||[]).reduce((a,r)=>a+num(r.amount),0), loanBal=l=>Math.max(0,num(l.amount)-loanPaid(l));
 function loanTotals(t){ let out=0,inn=0; for(const l of loans){ if(l.date===t){ if(l.dir==='given') out+=num(l.amount); else inn+=num(l.amount); } for(const r of (l.repayments||[])) if(r.date===t){ if(l.dir==='given') inn+=num(r.amount); else out+=num(r.amount); } } return {out,inn}; }
@@ -962,7 +962,9 @@ let sellFor=null, paidTouched=false;
 $('s-paid').addEventListener('input',()=>{ paidTouched=true; });
 /* sellers: details saved with each purchase and fetched again for the same seller */
 function sellerOwed(){ const m=new Map(); for(const r of stock){ if(r.type==='sell'||owed(r)<=0) continue; const k=(r.party||'(no name)').toLowerCase(), v=m.get(k)||{n:r.party||'(no name)',amt:0,mob:'',shop:''}; v.amt+=owed(r); v.mob=v.mob||r.partyMobile||''; v.shop=v.shop||r.partyShop||''; m.set(k,v); }
-  return '<ul class="mute">'+[...m.values()].sort((a,b)=>b.amt-a.amt).map(v=>`<li>${esc(v.n)}${v.shop?' ('+esc(v.shop)+')':''}${v.mob?' · '+esc(v.mob):''}: <strong>${rs(v.amt)}</strong></li>`).join('')+'</ul>'; }
+  const adv=new Map(); for(const r of stock){ const a=advLeft(r); if(a>0){ const k=(r.party||'(no name)').toLowerCase(), v=adv.get(k)||{n:r.party||'(no name)',amt:0}; v.amt+=a; adv.set(k,v); } }
+  if(!m.size&&!adv.size) return '';
+  return '<ul class="mute">'+[...adv.values()].map(v=>`<li class="good">Advance with ${esc(v.n)}: <strong>${rs(v.amt)}</strong></li>`).join('')+[...m.values()].sort((a,b)=>b.amt-a.amt).map(v=>`<li>${esc(v.n)}${v.shop?' ('+esc(v.shop)+')':''}${v.mob?' · '+esc(v.mob):''}: <strong>${rs(v.amt)}</strong></li>`).join('')+'</ul>'; }
 var sAuto={};
 function sellerFill(by){ if($('s-type').value==='sell') return; const buys=stock.filter(r=>r.type!=='sell').sort(sortNew);
   const v=by==='name'?norm.name($('s-party').value):norm.mobile($('s-pMobile').value); if(!v) return;
@@ -988,14 +990,15 @@ $('stockForm').onsubmit=async ev=>{ ev.preventDefault();
   if(o.type==='sell'&&sellFor&&o.party===sellFor.name){ o.clientId=sellFor.id; o.clientReceipt=sellFor.receipt; }
   o.discount=o.type==='sell'&&admin?num($('s-discount').value):0;
   if(o.discount>o.qty*o.rate) return fail('s-discount','Discount is more than the sale.');
-  const clear=[]; if(o.type!=='sell'){ o.sellRate=num($('s-sellRate').value); o.paid=num($('s-paid').value); const tot=stockAmt(o); if(o.paid>tot){ const extra=o.paid-tot; o.paid=tot;
+  const clear=[], useAdv=[]; if(o.type!=='sell'){ o.sellRate=num($('s-sellRate').value); o.paid=num($('s-paid').value); const tot=stockAmt(o); if(o.paid>tot){ const extra=o.paid-tot; o.paid=tot;
       const pool=stock.filter(r=>r.type!=='sell'&&owed(r)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date))||num(a.createdAt)-num(b.createdAt)), same=o.party?pool.filter(r=>r.party===o.party):[], order=[...same,...pool.filter(r=>!same.includes(r))], arrears=order.reduce((a,r)=>a+owed(r),0);
-      if(extra>arrears+0.001) return fail('s-paid','Paid amount is more than this bill ('+rs(tot)+') plus older unpaid purchases ('+rs(arrears)+').');
-      let left=extra; for(const r of order){ if(left<=0.001) break; const a=Math.min(left,owed(r)); clear.push([r,a]); left-=a; } } }
+      let left=extra; for(const r of order){ if(left<=0.001) break; const a=Math.min(left,owed(r)); clear.push([r,a]); left-=a; }
+      if(left>0.001) o.advance=Math.round(left*100)/100; }
+    else if(o.paid<tot&&o.party){ let need=tot-o.paid; for(const r of stock.filter(r=>r.type!=='sell'&&advLeft(r)>0&&norm.name(r.party)===norm.name(o.party)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||num(a.createdAt)-num(b.createdAt))){ if(need<=0.001) break; const a=Math.min(need,advLeft(r)); useAdv.push([r,a]); need-=a; } const used=useAdv.reduce((x,[,a])=>x+a,0); if(used){ o.paid=Math.round((o.paid+used)*100)/100; o.advUsedNote=used; } } }
   const known=ledger(stock).items.get(itemKey(o.item)); if(known) o.item=known.name;
   const short=ledger([...stock,{...o,id:'new'}]).short;
   if(o.type==='sell'&&short&&short.key===itemKey(o.item)) return fail('s-qty','Not enough stock of '+short.name+' on '+nice(short.date)+'. In hand then: '+Math.max(0,short.have)+'.');
-  if(await write(async()=>{ await db.collection('stock').doc().set(o); for(const [r,a] of clear) await db.collection('stock').doc(r.id).update({paid:paidOf(r)+a,lastPaid:today()}); },o.type==='sell'?'Sale saved':(clear.length?'Purchase saved. Extra payment cleared '+clear.length+' older unpaid purchase'+(clear.length>1?'s':'')+'.':'Purchase saved'),true)) resetStock();
+  if(await write(async()=>{ await db.collection('stock').doc().set(o); for(const [r,a] of clear) await db.collection('stock').doc(r.id).update({paid:paidOf(r)+a,lastPaid:today()}); for(const [r,a] of useAdv) await db.collection('stock').doc(r.id).update({advUsed:num(r.advUsed)+a}); },o.type==='sell'?'Sale saved':'Purchase saved'+(clear.length?'. Extra payment cleared '+clear.length+' older unpaid purchase'+(clear.length>1?'s':''):'')+(o.advance?'. '+rs(o.advance)+' kept as advance with '+(o.party||'the seller'):'')+(useAdv.length?'. Advance of '+rs(o.advUsedNote)+' used':'')+'.',true)) resetStock();
 };
 
 function render(){
