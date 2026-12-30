@@ -286,7 +286,7 @@ input[readonly]{background:var(--line);cursor:default}
   <form class="grid" id="loanForm" autocomplete="off">
     <label>Loan type<select id="l-dir"><option value="given">Loan given (money paid out)</option><option value="received">Loan received (money taken in)</option></select></label>
     <label>Date<input type="date" id="l-date" required></label>
-    <label><span id="l-partyLbl">Given to (name)</span><input id="l-party" required></label>
+    <label><span id="l-partyLbl">Given to (name)</span><input id="l-party" list="names" autocomplete="off" autocapitalize="words" required></label>
     <label>Father / company name<input id="l-father"></label>
     <label>CNIC<input id="l-cnic" inputmode="numeric" placeholder="00000-0000000-0"></label>
     <label>Mobile<input id="l-mobile" type="tel" placeholder="+92-300-0000000"></label>
@@ -930,10 +930,21 @@ function renderLoans(){ if(!role) return; const t=today(), open=loans.filter(l=>
   const list=loans.filter(l=>(!fd||l.dir===fd)&&(!fs||(fs==='open')===(loanBal(l)>0))&&(!q||[l.party,l.father,l.purpose].join(' ').toLowerCase().includes(q)||(dq.length>=4&&[l.cnic,l.mobile].some(v=>String(v||'').replace(/\D/g,'').includes(dq))))).sort((a,b)=>(loanBal(b)>0)-(loanBal(a)>0)||String(b.date).localeCompare(String(a.date)));
   $('loanList').innerHTML=list.length?table('<th>Date / Type</th><th>Person</th><th class="n">Amount</th><th class="n">Repaid</th><th class="n">Balance</th><th>Due</th><th>Details</th><th></th>',list.map(l=>{ const bal=loanBal(l), late=bal>0&&l.due&&l.due<t;
     return `<tr><td>${nice(l.date)}<br><strong class="${l.dir==='given'?'warn':'bad'}">${l.dir==='given'?'Given':'Received'}</strong></td><td class="txt"><strong>${esc(l.party)}</strong>${l.father?'<br>'+esc(l.father):''}${l.cnic?'<br>CNIC '+esc(l.cnic):''}${l.mobile?'<br>'+esc(l.mobile):''}${l.addr?'<br>'+esc(l.addr):''}</td><td class="n">${rs(num(l.amount))}</td><td class="n">${rs(loanPaid(l))}</td><td class="n"><strong class="${bal?'bad':'good'}">${bal?rs(bal):'Cleared'}</strong></td><td>${l.due?nice(l.due):''}${late?'<br><strong class="bad">Overdue</strong>':''}</td><td class="txt">${[l.purpose&&'Purpose: '+esc(l.purpose),(l.mode||l.trx)&&'Through: '+esc([l.mode,l.trx].filter(Boolean).join(' · ')),l.guar&&'Guarantor: '+esc(l.guar)+(l.guarMob?' '+esc(l.guarMob):''),l.note&&esc(l.note)].filter(Boolean).join('<br>')}${(l.repayments||[]).map((r,i)=>`<br><span class="mute">${l.dir==='given'?'Got back':'Paid back'} ${rs(num(r.amount))} on ${nice(r.date)}${r.note?' · '+esc(r.note):''}</span> ${delBtn('lrep/'+l.id+'.'+i)}`).join('')}</td><td>${bal?`<span data-lrbox="${esc(l.id)}"><button type="button" class="alt" data-lrep="${esc(l.id)}">${l.dir==='given'?'Got back':'Paid back'}</button></span><br>`:''}${delBtn('loans/'+l.id)}</td></tr>`; }).join('')):empty(loans.length?'No loan matches this filter.':'No loans recorded yet.'); }
+/* fetch saved details: by CNIC, mobile or name, from clients and from earlier loans */
+var lAuto={};
+function loanSource(by){ const v=norm[by]($('l-'+by).value); if(!v) return null;
+  const L=loans.filter(l=>norm[by](by==='name'?l.party:l[by])===v), E=entries.filter(e=>norm[by](e[by])===v); if(!L.length&&!E.length) return null;
+  const pl=k=>(L.find(l=>l[k])||{})[k]||'', pe=k=>(E.find(e=>e[k])||{})[k]||'';
+  return {party:pl('party')||pe('name'),father:pl('father'),cnic:pl('cnic')||pe('cnic'),mobile:pl('mobile')||pe('mobile'),addr:pl('addr')}; }
+function loanFill(by){ const src=loanSource(by); if(!src) return; let n=0;
+  for(const [k,f] of [['party','l-party'],['father','l-father'],['cnic','l-cnic'],['mobile','l-mobile'],['addr','l-addr']]){ const el=$(f); if(!src[k]||k===by||(by==='name'&&k==='party')) continue;
+    if(!el.value||el.value===lAuto[k]){ const v=k==='cnic'?format.cnic(String(src[k])):k==='mobile'?format.phone(String(src[k])):String(src[k]); el.value=v; lAuto[k]=v; n++; } }
+  if(n) toast('Saved details fetched.'); }
+for(const [id,by,k] of [['l-cnic','cnic','cnic'],['l-mobile','mobile','mobile'],['l-party','name','party']]) $(id).addEventListener('input',()=>{ delete lAuto[k]; setTimeout(()=>loanFill(by),0); });
 $('lf-dir').onchange=$('lf-st').onchange=renderLoans; $('lf-q').oninput=renderLoans;
 const loanLabel=()=>{ $('l-partyLbl').textContent=$('l-dir').value==='given'?'Given to (name)':'Received from (name)'; };
 $('l-dir').onchange=loanLabel;
-function resetLoan(){ $('loanForm').reset(); $('l-date').value=today(); loanLabel(); }
+function resetLoan(){ lAuto={}; $('loanForm').reset(); $('l-date').value=today(); loanLabel(); }
 $('loanForm').onsubmit=async ev=>{ ev.preventDefault(); if(!role) return toast('Log in first.');
   const o={dir:$('l-dir').value,date:$('l-date').value,party:$('l-party').value.trim().replace(/\s+/g,' '),father:$('l-father').value.trim(),cnic:$('l-cnic').value.trim(),mobile:$('l-mobile').value.trim(),addr:$('l-addr').value.trim(),amount:num($('l-amt').value),mode:$('l-mode').value,trx:$('l-trx').value.trim().toUpperCase(),due:$('l-due').value,purpose:$('l-purpose').value.trim(),guar:$('l-guar').value.trim(),guarMob:$('l-guarMob').value.trim(),note:$('l-note').value.trim(),repayments:[],createdAt:Date.now(),by:admin?'Admin':'Manager',...stampNew()};
   if(!o.party) return fail('l-party','Enter the name of the person.'); if(o.amount<=0) return fail('l-amt','Enter the loan amount.');
