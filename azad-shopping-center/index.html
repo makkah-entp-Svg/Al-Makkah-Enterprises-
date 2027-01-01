@@ -132,11 +132,12 @@ h2.tg{cursor:pointer;user-select:none}h2.tg::before{content:"\25BE  "}.card.clos
 
 <div class="card scroll s-tax" id="taxcard"><h2>Income tax (tax year 1 July to 30 June)</h2>
 <div class="row" style="justify-content:flex-start"><label>Tax year<select id="ty"></select></label>
-<label>Other taxable income of owner (Rs)<input id="t_other" type="number" min="0" value="0"></label>
+<label>Tax is worked out on<select id="t_mode"><option value="heirs">Each inheritor with a share (equal parts)<option value="owner">The owner alone</select></label>
+<label>Other taxable income of each person (Rs)<input id="t_other" type="number" min="0" value="0"></label>
 <label>Other allowed deductions (Rs)<input id="t_ded" type="number" min="0" value="0"></label>
 <label>Tax already withheld (Rs)<input id="t_wh" type="number" min="0" value="0"></label></div>
 <p class="mute" id="tnote"></p>
-<table><thead><tr><th>Owner<th>Rent for the year<th>Repairs allowance 20%<th>Other deductions<th>Net rental income<th>Total taxable income<th>Estimated tax<th>Less withheld<th>Balance</tr></thead><tbody id="tax"></tbody></table>
+<table><thead><tr><th>Owner / inheritor<th>Rent for the year<th>Repairs allowance 20%<th>Other deductions<th>Net rental income<th>Total taxable income<th>Estimated tax<th>Less withheld<th>Balance</tr></thead><tbody id="tax"></tbody></table>
 <details><summary>Tax slabs used (non-salaried individual, tax year 2027 / 2026-27)</summary><table><thead><tr><th>Taxable income<th>Tax</tr></thead><tbody id="slabs"></tbody></table>
 <p class="mute">Withholding tax on rent, if your tenant is required to deduct it (section 155, filer): nil up to Rs 300,000; 5% of the excess up to Rs 600,000; Rs 15,000 + 10% of the excess up to Rs 2,000,000; Rs 155,000 + 25% above. Non-filers pay double. Tax withheld this way is credited against the final tax.</p>
 <p class="mute">Sources: the rates are from public tax guides that follow the Income Tax Ordinance, 2001 and the Finance Act 2026. Azad Kashmir's Inland Revenue Department (ird.ajk.gov.pk) administers the same Ordinance, and I could not find a separate AJK rental slab table. This is an estimate only. Check it with your tax consultant or the IRD before filing.</p></details></div>
@@ -439,13 +440,19 @@ function renderTax(){
   const sel=$("ty");if(!sel.children.length){taxYears().forEach(y=>{const o=el("option",y+"-"+String(y+1).slice(2),sel);o.value=y});const n=new Date(),cur=n.getMonth()>=6?n.getFullYear():n.getFullYear()-1;sel.value=cur}
   const y=+sel.value,from=y+"-07",to=(y+1)+"-06",num=id=>Math.max(0,+$(id).value||0),names=Object.keys(SHARE);
   $("slabs").textContent="";[["Up to Rs 600,000","Nil"],["Rs 600,001 to 1,200,000","15% of the amount above Rs 600,000"],["Rs 1,200,001 to 1,600,000","Rs 90,000 + 20% of the amount above Rs 1,200,000"],["Rs 1,600,001 to 3,200,000","Rs 170,000 + 30% of the amount above Rs 1,600,000"],["Rs 3,200,001 to 5,600,000","Rs 650,000 + 40% of the amount above Rs 3,200,000"],["Above Rs 5,600,000","Rs 1,610,000 + 45% of the amount above Rs 5,600,000"]].forEach(r=>{const tr=el("tr",null,$("slabs"));r.forEach(v=>el("td",v,tr))});
-  $("tnote").textContent="Rent counted for the months "+from+" to "+to+" (the month the rent is for). Tax on rent is worked out on net rent after a 20% repairs allowance, added to the owner's other income, at the normal slab rates. The figures use each owner's own shops.";
+  $("tnote").textContent="Rent counted for the months "+from+" to "+to+" (the month the rent is for). Tax on rent is worked out on net rent after a 20% repairs allowance, added to the owner's other income, at the normal slab rates. The figures use each owner's own shops. When inheritors with a share are added, the rent is split equally among them and each one is taxed on their own part. Use this only where the property is legally in the heirs' names (otherwise the tax stays on the owner), and the real shares may not be equal. Check with your tax consultant.";
   const ownerOf=x=>all.shops.find(q=>q.id===all.tenants.find(t=>t.id===x.tenant_id)?.shop_id)?.owner_name;
   const body=$("tax");body.textContent="";
   names.forEach(n=>{if(owner&&owner!==n)return;
     const rent=all.payments.filter(x=>{const m=x.for_month||x.paid_on.slice(0,7);return x.kind==="Rent"&&m>=from&&m<=to&&ownerOf(x)===n}).reduce((a,x)=>a+Number(x.amount),0);
-    const rep=Math.round(rent*.2),ded=num("t_ded"),net=Math.max(0,rent-rep-ded),tot=net+num("t_other"),tax=slabTax(tot),wh=num("t_wh");
-    const tr=el("tr",null,body);[n,money(rent),money(rep),money(ded),money(net),money(tot),money(tax),money(wh),(tax-wh>=0?money(tax-wh)+" to pay":money(wh-tax)+" refundable")].forEach(v=>el("td",v,tr))});
+    const people=$("t_mode").value==="heirs"?heirs.filter(h=>h.owner_name===n&&h.gets_share):[],k=people.length||1;
+    const calc=(who,cnt)=>{const r=rent/cnt,rep=Math.round(r*.2),ded=num("t_ded")/cnt,net=Math.max(0,r-rep-ded),tot=net+num("t_other"),tax=slabTax(tot),wh=num("t_wh")/cnt;return{who,r,rep,ded,net,tot,tax,wh}};
+    const rows=people.length?people.map(h=>calc(n+" > "+h.name,k)):[calc(n,1)];
+    rows.forEach(c=>{const tr=el("tr",null,body);[c.who,money(c.r),money(c.rep),money(c.ded),money(c.net),money(c.tot),money(c.tax),money(c.wh),(c.tax-c.wh>=0?money(c.tax-c.wh)+" to pay":money(c.wh-c.tax)+" refundable")].forEach(v=>el("td",v,tr))});
+    if(people.length){const alone=calc(n,1),sum=rows.reduce((a,c)=>a+c.tax,0),tr=el("tr",null,body);
+      [n+": total of "+k+" inheritors",money(rent),"","","","",money(sum),"","If the owner paid alone: "+money(alone.tax)+". Difference: "+money(alone.tax-sum)].forEach(v=>{el("td",v,tr).style.fontWeight="700"})}
+    else if($("t_mode").value==="heirs"){const tr=el("tr",null,body);el("td","No inheritor with a share added for "+n+", so the tax is on the owner alone.",tr).colSpan=9}
+  });
 }
 function collapsible(){
   const cards=[...document.querySelectorAll("main .card")].filter(c=>c.querySelector(":scope>h2, :scope>form>h2, :scope>.row>h2")&&!["chg","lock","pick"].includes(c.id));
@@ -691,7 +698,7 @@ else{
     if(await run(eEditing?db.from("tm_expenses").update(row).eq("id",eEditing):db.from("tm_expenses").insert(row))){say("");$("ed").value=row.spent_on;$("em").value=row.spent_on.slice(0,7);expReset();load()}};
   Object.keys(SHARE).forEach(o=>{el("option",o,$("h_owner")).value=o});
   el("option","Not set",$("h_bank")).value="";BANKS.slice(1).forEach(b=>el("option",b,$("h_bank")));
-  $("dm").value=today().slice(0,7);$("dm").onchange=$("dmode").onchange=renderSplit;$("ty").onchange=$("t_other").oninput=$("t_ded").oninput=$("t_wh").oninput=renderTax;$("tenant_id").addEventListener("change",fillDue);$("kind").addEventListener("change",fillDue);$("hcancel").onclick=heirReset;
+  $("dm").value=today().slice(0,7);$("dm").onchange=$("dmode").onchange=renderSplit;$("ty").onchange=$("t_mode").onchange=$("t_other").oninput=$("t_ded").oninput=$("t_wh").oninput=renderTax;$("tenant_id").addEventListener("change",fillDue);$("kind").addEventListener("change",fillDue);$("hcancel").onclick=heirReset;
   $("h_cnic").oninput=e=>e.target.value=cnicFormat(e.target.value);$("h_phone").oninput=e=>e.target.value=mobileFormat(e.target.value);
   $("hform").onsubmit=async e=>{e.preventDefault();const row={owner_name:$("h_owner").value,gets_share:$("h_gets_share").value==="true"};HK.forEach(k=>row[k]=$("h_"+k).value.trim()||null);
     if(await run(hEditing?db.from("tm_heirs").update(row).eq("id",hEditing):db.from("tm_heirs").insert(row))){say("");heirReset();load()}};
