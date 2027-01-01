@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Azad Shopping Center</title>
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--fg:#14231f;--mute:#5d6f69;--line:#d5dfdb;--acc:#0f6e56;--warn:#a2560b}
+@media(prefers-color-scheme:dark){:root{--bg:#101715;--card:#18221f;--fg:#e6efec;--mute:#9bada7;--line:#2b3a35;--acc:#4fc3a1;--warn:#f0a95b;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}
+h1{font-size:22px;margin:0}h2{font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}
+button{cursor:pointer}button.main{background:var(--acc);border-color:var(--acc);color:var(--card)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--mute)}.due{color:var(--warn);font-weight:600}.mute{color:var(--mute)}
+.pic{width:40px;height:40px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:8px}#hpic img{max-width:160px;border-radius:8px}fieldset{border:1px solid var(--line);border-radius:6px;display:flex;gap:12px;flex-wrap:wrap;margin:0}fieldset label{flex-direction:row;align-items:center}#msg:not(:empty){position:sticky;top:8px;z-index:60;padding:10px 14px;border-radius:8px;background:#fff3cd;color:#5c4400;border:1px solid #e0c36a;box-shadow:0 2px 8px #0003}
+h2.tg{cursor:pointer;user-select:none}h2.tg::before{content:"\25BE  "}.card.closed h2.tg::before{content:"\25B8  "}.card.closed>*:not(.hd){display:none!important}.card.closed{padding-block:10px}
+.s-tax{--card-bg:#fdf0e3;--head:#9a4a06}@media(prefers-color-scheme:dark){.s-tax{--card-bg:#2e2113;--head:#f0b06b}}
+@media print{body.pc main>*:not(#combo),body.pc header,body.pc #msg,body.pc #combo button{display:none!important}body.pc #combo{border:0;color:#000;background:#fff}}
+.pcard{grid-column:1/-1;border:1px solid var(--line,#d9d9d9);border-radius:10px;padding:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.pcard h3{grid-column:1/-1;margin:0;display:flex;justify-content:space-between;align-items:center;font-size:14px}.pw{position:relative;display:block}.pw input{width:100%;padding-right:40px}.pw.sm{display:inline-block;width:150px;vertical-align:middle}.eye{position:absolute;right:3px;top:50%;transform:translateY(-50%);border:0;background:transparent;padding:6px;display:flex;color:var(--mute)}[hidden]{display:none!important}#msg{color:var(--warn);min-height:1.4em;margin:8px 0 0}
+.s-sum{--card-bg:#e3f4ee;--head:#0f6e56}.s-add{--card-bg:#e8f1fb;--head:#1d5fa8}.s-ten{--card-bg:#efecfa;--head:#5a47a8}.s-his{--card-bg:#fbf1df;--head:#8a5a0c}.s-txn{--card-bg:#ebf5e4;--head:#2f6b1f}.s-met{--card-bg:#fcede4;--head:#a34a1c}.s-shp{--card-bg:#fbeaf2;--head:#97345f}.s-exp{--card-bg:#e4f4f6;--head:#0b6b7a}.s-plz{--card-bg:#eef3e2;--head:#4d6b12}.s-heir{--card-bg:#f4f0e6;--head:#6b5a1e}.s-div{--card-bg:#e9eefb;--head:#2f3f9e}.card{background:var(--card-bg,var(--card));border-color:color-mix(in srgb,var(--head,var(--line)) 35%,transparent)}.card h2,.card h3,.card th{color:var(--head,var(--fg))}.card button.main{background:var(--head,var(--acc));border-color:var(--head,var(--acc))}h1{color:var(--acc)}@media(prefers-color-scheme:dark){.s-sum{--card-bg:#132a23;--head:#6fd3b5}.s-add{--card-bg:#14233a;--head:#8dbcf2}.s-ten{--card-bg:#211c36;--head:#b9a9f0}.s-his{--card-bg:#2e2413;--head:#ecc06a}.s-txn{--card-bg:#1b2a15;--head:#9fd386}.s-met{--card-bg:#32200f;--head:#f3a77c}.s-shp{--card-bg:#321825;--head:#ee9cc0}.s-exp{--card-bg:#10292e;--head:#7fd2e0}.s-plz{--card-bg:#1d2712;--head:#b5d46e}.s-heir{--card-bg:#2a2716;--head:#d9c979}.s-div{--card-bg:#181d38;--head:#a7b4f5}}
+</style></head><body><main>
+<div class="row"><div><h1>Azad Shopping Center</h1><div class="mute">Tenant management</div></div>
+<div id="who" class="row" hidden><select id="ow" aria-label="Owner"></select><span id="role"></span><button id="bio" type="button" hidden></button><button id="out">Log out</button></div></div>
+<p id="msg" role="status"></p>
+
+<form id="login" class="card grid s-add">
+<label>Email or CNIC<input id="email" type="text" required autocomplete="username" placeholder="Email or 13-digit CNIC"></label>
+<label>Password<input id="pass" type="password" required autocomplete="current-password"></label>
+<button class="main">Log in</button></form>
+
+<form id="chg" class="card grid s-add" hidden><h2 style="grid-column:1/-1">Choose your own password</h2><p class="mute" style="grid-column:1/-1">For your safety, replace the first password you were given. Use at least 8 characters. It cannot be your CNIC.</p>
+<label>New password<input id="np1" type="password" autocomplete="new-password" required></label>
+<label>Confirm new password<input id="np2" type="password" autocomplete="new-password" required></label>
+<p style="grid-column:1/-1"><button class="main">Save and continue</button> <button type="button" id="chgx">Cancel</button></p></form>
+
+<div id="iv" hidden><div class="row"><div><strong id="iname"></strong><div class="mute">Inheritor. You can see only your own record.</div></div><button id="iout" type="button">Log out</button></div><div id="icards"></div></div>
+
+<div id="lock" class="card s-add" hidden><h2>Locked</h2><p>Use your fingerprint or face to continue.</p><p><button class="main" id="unlock" type="button">Unlock</button> <button type="button" id="usepw">Use password instead</button></p></div>
+
+<div id="pick" class="card s-sum" hidden><h2>Choose an owner</h2><div id="picks" class="row" style="justify-content:flex-start"></div></div>
+
+<div id="app" hidden>
+<div class="card row s-sum"><div id="sum"></div><input id="q" placeholder="Search tenant or shop"></div>
+
+<form id="form" class="card s-add"><h2 id="ft">Add tenant</h2><div class="grid">
+<label>Shop<select id="shop_id" required></select></label>
+<label>Tenant name<input id="name" required></label>
+<label>Father's name<input id="father_name"></label>
+<label>CNIC<input id="cnic" inputmode="numeric" placeholder="42101-1234567-1" pattern="\d{5}-\d{7}-\d" title="13 digits, like 42101-1234567-1"></label>
+<label>Mobile number<input id="phone" type="tel" placeholder="+92-300-0000000" pattern="\+92-3\d{2}-\d{7}" title="Like +92-300-0000000"></label>
+<label>Address<input id="address"></label>
+<label>Business<input id="business"></label>
+<label>Start date<input id="start_date" type="date"></label>
+<label>Rent per month (Rs)<input id="rent" type="number" min="0" step="1" required></label>
+<label>Increment (%)<input id="increment_percent" type="number" min="0" step="0.01" value="10" required></label>
+<label>Next increment date<input id="next_increment_date" type="date"></label>
+<label>Next rent (automatic)<input id="next" readonly></label>
+<label>Security amount (Rs)<input id="security_amount" type="number" min="0" step="1"></label>
+<label style="flex-direction:row;align-items:center;gap:8px"><input id="has_partners" type="checkbox"> Tenant has partners</label>
+<div id="pdl" class="grid" style="grid-column:1/-1" hidden><div id="plist" style="display:contents"></div><p style="grid-column:1/-1;margin:0"><button type="button" id="padd">+ Add partner</button></p></div>
+<label>Tenant picture (optional)<input id="photo" type="file" accept="image/*"></label>
+</div><p><button class="main">Save tenant</button> <button type="button" id="cancel">Clear</button></p></form>
+
+<div class="card scroll s-ten"><h2>Tenants</h2><table><thead><tr><th>Shop<th>Tenant<th>Mobile<th>Business<th>Rent<th>Security<th>%<th>Increment date<th>Next rent<th></tr></thead><tbody id="list"></tbody></table></div>
+
+<div id="combo" class="card scroll s-his" hidden><div class="row"><h2 id="cn"></h2><span><button type="button" id="cprint">Print</button> <button type="button" id="cx">Close</button></span></div>
+<p id="cs"></p><h3>Each shop</h3><div id="cshops"></div><h3>Month by month (all shops)</h3><div id="cmon"></div><h3>All transactions</h3><div id="ctx"></div></div>
+
+<div id="hist" class="card scroll s-his" hidden><div class="row"><h2 id="hn"></h2><span><button type="button" id="hc" hidden>Combined statement (all shops)</button> <button type="button" id="hx">Close</button></span></div>
+<div id="hpic"></div><div id="hp" class="grid"></div><p id="hs"></p>
+<h3>Rent month by month</h3><table><thead><tr><th>Month<th>Rent<th>Paid<th>Balance<th>Status<th>Paid by</tr></thead><tbody id="hm"></tbody></table>
+<h3>All transactions</h3><table><thead><tr><th>Date<th>Type<th>Month<th>Amount<th>Paid by<th>Receipt / Transaction no.<th>Note</tr></thead><tbody id="ht"></tbody></table></div>
+
+<div class="card scroll s-txn"><h2 id="pt">Transactions</h2>
+<form id="payform"><div class="grid">
+<label>Tenant<select id="tenant_id" required></select></label>
+<label>Date<input id="paid_on" type="date" required></label>
+<label>Type<select id="kind"><option>Rent<option>Security received<option>Security refunded<option>Other</select></label>
+<label>For month<input id="for_month" type="month"></label>
+<label>Amount (Rs)<input id="amount" type="number" min="1" step="1" required></label>
+<label>Cash / Bank<select id="bank"></select></label>
+<label id="ml">Bank payment type<select id="method"><option>Bank transfer<option>Cheque<option>Deposit slip<option>Online / mobile app</select></label>
+<label><span id="rl">Receipt number</span><input id="reference"></label>
+<label>Note<input id="note"></label>
+</div><p><button class="main">Save transaction</button> <button type="button" id="pcancel">Clear</button></p></form>
+<label>Show transactions for<select id="pf"></select></label>
+<p id="psum"></p>
+<table><thead><tr><th>Date<th>Tenant<th>Type<th>Month<th>Amount<th>Paid by<th>Receipt / Transaction no.<th>Note<th></tr></thead><tbody id="pays"></tbody></table></div>
+
+<div class="card scroll s-exp"><h2 id="et">Expenses</h2>
+<form id="eform"><div class="grid">
+<label>Date<input id="spent_on" type="date" required></label>
+<label>Expense type<select id="category"><option>Electrical<option>Guard<option>Sweeper<option>Maintenance<option>Cleaning materials<option>Other</select></label>
+<label id="pl"><span id="pn">Paid to (name)</span><input id="person_name"></label>
+<fieldset id="items"><legend>Items</legend><label><input type="checkbox" value="Surf">Surf</label><label><input type="checkbox" value="Acid">Acid</label><label><input type="checkbox" value="Detergent">Detergent</label></fieldset>
+<label>Details<input id="e_details"></label>
+<label>Total amount (Rs)<input id="e_amount" type="number" min="1" step="1" required></label>
+<label>Muhammad Nawaz share (Rs)<input id="share_nawaz" type="number" min="0" step="1"></label>
+<label>Muhammad Riaz share (Rs)<input id="share_riaz" type="number" min="0" step="1"></label>
+<label>Haq Nawaz share (Rs)<input id="share_haq" type="number" min="0" step="1"></label>
+<label>Cash / Bank<select id="e_bank"></select></label>
+<label>Receipt / transaction no.<input id="e_reference"></label>
+</div><p><button class="main">Save expense</button> <button type="button" id="ecancel">Clear</button></p></form>
+<div class="row" style="justify-content:flex-start"><label>Report<select id="er"><option value="day">Daily<option value="month" selected>Monthly</select></label>
+<label id="edl">Day<input id="ed" type="date"></label><label id="eml">Month<input id="em" type="month"></label></div>
+<p id="esum"></p>
+<table><thead><tr><th>Date<th>Type<th>Name<th>Details<th>Total<th>Nawaz<th>Riaz<th>Haq Nawaz<th>Paid by<th>Receipt / Transaction no.<th></tr></thead><tbody id="exps"></tbody></table></div>
+
+<div class="card scroll s-heir"><h2 id="ht2">Inheritors of owners</h2>
+<form id="hform"><div class="grid">
+<label>Owner<select id="h_owner" required></select></label>
+<label>Name<input id="h_name" required></label>
+<label>Relation<input id="h_relation" placeholder="Son, daughter, wife, self"></label>
+<label>CNIC<input id="h_cnic" inputmode="numeric" placeholder="42101-1234567-1" pattern="\d{5}-\d{7}-\d"></label>
+<label>Mobile number<input id="h_phone" type="tel" placeholder="+92-300-0000000" pattern="\+92-3\d{2}-\d{7}"></label>
+<label>Email<input id="h_email" type="email"></label>
+<label>Bank<select id="h_bank"></select></label>
+<label>Account title<input id="h_account_title"></label>
+<label>Account number / IBAN<input id="h_account_no" autocomplete="off"></label>
+<label>Gets a share of monthly amount<select id="h_gets_share"><option value="true">Yes<option value="false">No</select></label>
+</div><p><button class="main">Save inheritor</button> <button type="button" id="hcancel">Clear</button></p></form>
+<table><thead><tr><th>Owner<th>Name<th>Relation<th>CNIC<th>Mobile<th>Email<th>Bank<th>Account title<th>Account no. / IBAN<th>Gets share<th>Login<th></tr></thead><tbody id="heirs"></tbody></table></div>
+
+<div class="card scroll s-div"><h2>Monthly distribution</h2>
+<div class="row" style="justify-content:flex-start"><label>Month<input id="dm" type="month"></label>
+<label>Divide<select id="dmode"><option value="equal">Plaza net equally among 3 owners<option value="own">Each owner: own rent minus own expenses</select></label></div>
+<p id="dsum"></p>
+<table><thead><tr><th>Owner<th>Payee<th>Bank<th>Account title<th>Account no. / IBAN<th>Amount<th>Deposit</tr></thead><tbody id="dist"></tbody></table></div>
+
+<div class="card scroll s-tax" id="taxcard"><h2>Income tax (tax year 1 July to 30 June)</h2>
+<div class="row" style="justify-content:flex-start"><label>Tax year<select id="ty"></select></label>
+<label>Other taxable income of owner (Rs)<input id="t_other" type="number" min="0" value="0"></label>
+<label>Other allowed deductions (Rs)<input id="t_ded" type="number" min="0" value="0"></label>
+<label>Tax already withheld (Rs)<input id="t_wh" type="number" min="0" value="0"></label></div>
+<p class="mute" id="tnote"></p>
+<table><thead><tr><th>Owner<th>Rent for the year<th>Repairs allowance 20%<th>Other deductions<th>Net rental income<th>Total taxable income<th>Estimated tax<th>Less withheld<th>Balance</tr></thead><tbody id="tax"></tbody></table>
+<details><summary>Tax slabs used (non-salaried individual, tax year 2027 / 2026-27)</summary><table><thead><tr><th>Taxable income<th>Tax</tr></thead><tbody id="slabs"></tbody></table>
+<p class="mute">Withholding tax on rent, if your tenant is required to deduct it (section 155, filer): nil up to Rs 300,000; 5% of the excess up to Rs 600,000; Rs 15,000 + 10% of the excess up to Rs 2,000,000; Rs 155,000 + 25% above. Non-filers pay double. Tax withheld this way is credited against the final tax.</p>
+<p class="mute">Sources: the rates are from public tax guides that follow the Income Tax Ordinance, 2001 and the Finance Act 2026. Azad Kashmir's Inland Revenue Department (ird.ajk.gov.pk) administers the same Ordinance, and I could not find a separate AJK rental slab table. This is an estimate only. Check it with your tax consultant or the IRD before filing.</p></details></div>
+
+<div class="card scroll s-plz"><h2 id="plt">Plaza profiles</h2>
+<form id="pform"><div class="grid">
+<label>Plaza<select id="pl_id"></select></label>
+<label>Plot number<input id="pl_plot_number"></label>
+<label>Plot size<input id="pl_plot_size" placeholder="2 kanal"></label>
+<label>Shop size<input id="pl_shop_size" placeholder="e.g. 10 x 20 ft"></label>
+<label>Allotment number<input id="pl_allotment_number"></label>
+<label>Allotment authority<input id="pl_allotment_authority" placeholder="e.g. KDA, KMC"></label>
+<label>Number of floors<input id="pl_floors_qty" type="number" min="0"></label>
+<label>Washrooms<input id="pl_washrooms" type="number" min="0"></label>
+<label>Muhammad Nawaz CNIC<input class="pcn" data-o="Muhammad Nawaz" inputmode="numeric" placeholder="42101-1234567-1" pattern="\d{5}-\d{7}-\d"></label>
+<label>Muhammad Riaz CNIC<input class="pcn" data-o="Muhammad Riaz" inputmode="numeric" placeholder="42101-1234567-1" pattern="\d{5}-\d{7}-\d"></label>
+<label>Haq Nawaz CNIC<input class="pcn" data-o="Haq Nawaz" inputmode="numeric" placeholder="42101-1234567-1" pattern="\d{5}-\d{7}-\d"></label>
+</div><p class="mute">Tick the owners of this plaza.</p><fieldset id="pown"></fieldset>
+<p><button class="main">Save plaza profile</button> <button type="button" id="pnew">New plaza</button></p></form>
+<div id="plazas" class="grid"></div></div>
+
+<div class="card scroll s-met"><h2 id="mt">Electric meters</h2>
+<form id="mform"><div class="grid">
+<label>Shop / unit<select id="m_shop" required></select></label>
+<label>Meter number<input id="meter_no" required></label>
+<label>Connection / consumer number<input id="connection_no"></label>
+<label>Details<input id="details" placeholder="Name on bill, phase, location"></label>
+<label>Installed on<input id="installed_on" type="date" required></label>
+<label>Reason<select id="reason"><option>First meter<option>Faulty<option>Damaged<option>Other</select></label>
+<label>Old meter last reading<input id="old_final_reading" type="number" min="0" step="0.01"></label>
+<label>New meter start reading<input id="start_reading" type="number" min="0" step="0.01"></label>
+</div><p><button class="main">Save meter</button> <button type="button" id="mcancel">Clear</button></p></form>
+<table><thead><tr><th>Shop / unit<th>Meter no.<th>Connection no.<th>Details<th>Installed<th>Reason<th>Old last reading<th>Start reading<th>Status<th></tr></thead><tbody id="meters"></tbody></table></div>
+
+<div class="card scroll s-shp"><h2>Shops</h2>
+<p class="mute">To set a shop's location, stand at the shop and click My location. Allow location when the browser asks. You can also type the coordinates yourself.</p>
+<form id="shopform" class="row" style="justify-content:flex-start"><label>Plaza<select id="sp" required></select></label><label>Floor<select id="sf" required></select></label><label>Shop no.<input id="sn" type="number" min="1" required></label><label>Owner<select class="owner" id="so"></select></label><label>Location (optional)<input id="sc" placeholder="24.8607, 67.0011"></label><button>Add shop</button></form>
+<table><thead><tr><th>Shop<th>Owner<th>Status<th>Location (map)</tr></thead><tbody id="shops"></tbody></table></div>
+</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const OWNERS=["","Muhammad Nawaz","Muhammad Riaz","Haq Nawaz"];
+const F=["shop_id","name","father_name","cnic","phone","address","business","start_date","rent","security_amount","increment_percent","next_increment_date"];
+const BANKS=["Cash","Allied Bank","Askari Bank","Bank Al Habib","Bank Alfalah","BankIslami","Bank of Khyber","Bank of Punjab","Dubai Islamic Bank","Faysal Bank","Habib Metropolitan Bank","HBL","JS Bank","MCB Bank","MCB Islamic Bank","Meezan Bank","National Bank of Pakistan","Samba Bank","Sindh Bank","Soneri Bank","Standard Chartered","United Bank (UBL)","Al Baraka Bank","First Women Bank","Easypaisa","JazzCash","NayaPay","SadaPay","Other bank"];
+let photos=[],hist=[],open_=null,meters=[],mEditing=null;
+const M=["meter_no","connection_no","details","installed_on","reason","old_final_reading","start_reading"];
+let expenses=[],eEditing=null,owner="",all={shops:[],tenants:[],payments:[]};
+const SHARE={"Muhammad Nawaz":"share_nawaz","Muhammad Riaz":"share_riaz","Haq Nawaz":"share_haq"},SH=Object.values(SHARE);
+let heirs=[],payouts=[],hEditing=null;
+const HK=["name","relation","cnic","phone","email","bank","account_title","account_no"];
+const currentMeter=id=>meters.filter(m=>m.shop_id===id).sort((a,b)=>a.installed_on.localeCompare(b.installed_on)||a.id-b.id).pop();
+const paidBy=x=>x.bank&&x.bank!=="Cash"?x.bank+" ("+x.method+")":x.method||"";
+const P=["paid_on","kind","for_month","amount","bank","method","reference","note"];
+let payments=[],payEditing=null;
+let db,role,shops=[],tenants=[],editing=null;
+const say=t=>$("msg").textContent=t||"";
+const money=n=>"Rs "+Math.round(n).toLocaleString("en-PK");
+const nextRent=(r,p)=>Math.round(Number(r)*(1+Number(p)/100));
+const FLOORS=["Basement","Ground floor","1st floor","2nd floor","3rd floor"];
+const floorName=n=>FLOORS[n-1]||"Floor "+n;
+let plazas=[],pOwners=[];
+const plazaOf=s=>plazas.find(p=>p.id===s.plaza_id);
+const label=s=>(plazas.length>1&&plazaOf(s)?plazaOf(s).name+", ":"")+floorName(s.floor)+", "+(s.unit_type?s.unit_type+(s.area_marla?" ("+s.area_marla+" marla)":""):"Shop "+s.shop_no);
+const today=()=>new Date().toLocaleDateString("en-CA");
+function el(tag,text,parent){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function ownerOptions(sel,val){sel.textContent="";OWNERS.forEach(o=>{el("option",o||"Not set",sel).value=o});if(val&&!OWNERS.includes(val))el("option",val,sel).value=val;sel.value=val||""}
+function addYear(d){const [y,m,a]=d.split("-").map(Number);const last=new Date(y+1,m,0).getDate();return (y+1)+"-"+String(m).padStart(2,"0")+"-"+String(Math.min(a,last)).padStart(2,"0")}
+
+const KEEP="azad_owner";
+const keep=v=>{try{v===null?sessionStorage.removeItem(KEEP):sessionStorage.setItem(KEEP,v)}catch{}};
+const kept=()=>{try{return sessionStorage.getItem(KEEP)}catch{return null}};
+function sessionEnded(){
+  if(!$("iv").hidden||!$("chg").hidden)return;
+  if($("who").hidden&&!$("login").hidden)return;
+  $("who").hidden=$("app").hidden=$("pick").hidden=$("lock").hidden=true;$("login").hidden=false;keep(null);
+  say("Your session has ended. Please log in again.");
+  try{db.auth.signOut({scope:"local"})}catch{}
+}
+const authError=e=>e.status===401||e.code==="PGRST301"||/jwt|token|not authenticated|session/i.test(e.message||"");
+async function run(q){const {data,error}=await q;if(error){if(authError(error)){sessionEnded();return null}say(error.message);return null}return data??true}
+async function load(){
+  const s=await run(db.from("tm_shops").select("*").order("floor").order("shop_no"));
+  const t=await run(db.from("tm_tenants").select("*").order("shop_id"));
+  const p=await run(db.from("tm_payments").select("*").order("paid_on",{ascending:false}));
+  const h=await run(db.from("tm_rent_history").select("*").order("from_month"));
+  const mm=await run(db.from("tm_meters").select("*").order("id"));
+  const ph=await run(db.from("tm_photos").select("*"));
+  const ex=await run(db.from("tm_expenses").select("*").order("spent_on",{ascending:false}));
+  const hr=await run(db.from("tm_heirs").select("*").order("id"));
+  const po=await run(db.from("tm_payouts").select("*").order("id"));
+  const pz=await run(db.from("tm_plazas").select("*").order("id"));
+  const pw=await run(db.from("tm_plaza_owners").select("*"));
+  if(!s||!t||!p||!h||!mm||!ph||!ex||!hr||!po||!pz||!pw)return;plazas=pz;pOwners=pw;heirs=hr;payouts=po;photos=ph;expenses=ex;all={shops:s,tenants:t,payments:p};hist=h;meters=mm;applyOwner();
+}
+function options(){
+  const cur=$("shop_id").value;$("shop_id").textContent="";el("option","Choose a shop",$("shop_id")).value="";
+  const used=new Set(tenants.filter(t=>t.id!==editing).map(t=>t.shop_id));
+  shops.filter(s=>!s.is_closed&&!used.has(s.id)).forEach(s=>{el("option",label(s),$("shop_id")).value=s.id});
+  $("shop_id").value=cur;
+}
+function render(){
+  const admin=role==="admin",open=shops.filter(s=>!s.is_closed);
+  const total=tenants.reduce((a,t)=>a+Number(t.rent),0);
+  $("sum").textContent=tenants.length+" of "+open.length+" open units rented. Monthly rent "+money(total)+".";
+  options();renderPays();renderHistory();renderMeters();renderExpenses();renderHeirs();renderSplit();renderTax();renderPlazas();collapsible();
+  const q=$("q").value.toLowerCase();$("list").textContent="";
+  tenants.forEach(t=>{
+    const s=shops.find(x=>x.id===t.shop_id);
+    if(q&&!(t.name+" "+label(s)+" "+(t.business||"")).toLowerCase().includes(q))return;
+    const tr=el("tr",null,$("list"));
+    [label(s),t.name,t.phone,t.business,money(t.rent),t.security_amount==null?"":money(t.security_amount),t.increment_percent+"%"].forEach(v=>el("td",v||"",tr));
+    if(t.has_partners)el("span"," (Partners)",tr.children[1]);
+    const oth=tenants.filter(x=>x.id!==t.id&&t.cnic&&digits(x.cnic)===digits(t.cnic));if(oth.length)el("div","Also rents: "+oth.map(x=>label(shops.find(q=>q.id===x.shop_id))).join("; "),tr.children[1]).className="mute";
+    const pic=photoOf(t.id);if(pic){const i=el("img");i.src=pic;i.className="pic";i.alt="";tr.children[1].prepend(i)}
+    const due=t.next_increment_date&&t.next_increment_date<=today();
+    el("td",(t.next_increment_date||"Not set")+(due?" (due)":""),tr).className=due?"due":"";
+    el("td",money(nextRent(t.rent,t.increment_percent)),tr);
+    const td=el("td",null,tr);
+    el("button","History",td).onclick=()=>{open_=t.id;renderHistory();$("hist").scrollIntoView()};
+    if(!pic)el("button","Add picture",td).onclick=()=>{const f=el("input");f.type="file";f.accept="image/*";f.onchange=async()=>{if(await savePhoto(t.id,f.files[0],false))load()};f.click()};
+    if(!admin)return;
+    if(pic)el("button","Remove picture",td).onclick=async()=>{if(confirm("Remove the picture of "+t.name+"?")&&await run(db.from("tm_photos").delete().eq("tenant_id",t.id)))load()};
+    el("button","Edit",td).onclick=()=>{editing=t.id;options();F.forEach(k=>$(k).value=t[k]??"");$("has_partners").checked=!!t.has_partners;setPartners(t.partner_details);partnerToggle();$("phone").value=mobileFormat($("phone").value);$("ft").textContent="Edit tenant";preview();$("form").scrollIntoView()};
+    if(due)el("button","Apply increment",td).onclick=async()=>{const n=nextRent(t.rent,t.increment_percent);if(!confirm("Change rent to "+money(n)+"?"))return;if(await run(db.from("tm_tenants").update({rent:n,next_increment_date:addYear(t.next_increment_date)}).eq("id",t.id)))load()};
+    el("button","Remove",td).onclick=async()=>{if(confirm("Remove "+t.name+"?")&&await run(db.from("tm_tenants").delete().eq("id",t.id))){reset();load()}};
+  });
+  if(!tenants.length)el("td","No tenants yet. Add the first one above.",el("tr",null,$("list"))).colSpan=10;
+  $("shops").textContent="";
+  shops.forEach(s=>{
+    const tr=el("tr",null,$("shops"));el("td",label(s),tr);
+    if(!admin){el("td",s.owner_name||"Not set",tr);el("td",s.is_closed?"Closed":"Open",tr);locCell(tr,s,false);return}
+    const o=el("select",null,el("td",null,tr));ownerOptions(o,s.owner_name);
+    o.onchange=async()=>{await run(db.from("tm_shops").update({owner_name:o.value||null}).eq("id",s.id));load()};
+    el("button",s.is_closed?"Closed":"Open",el("td",null,tr)).onclick=async()=>{await run(db.from("tm_shops").update({is_closed:!s.is_closed}).eq("id",s.id));load()};
+    locCell(tr,s,true);
+  });
+}
+const tenantLabel=t=>t.name+", "+label(shops.find(x=>x.id===t.shop_id));
+function fill(sel,first){const cur=sel.value;sel.textContent="";el("option",first,sel).value="";tenants.forEach(t=>{el("option",tenantLabel(t),sel).value=t.id});sel.value=cur}
+function renderPays(){
+  fill($("tenant_id"),"Choose a tenant");fill($("pf"),"All tenants");
+  if(payEditing){const x=payments.find(y=>y.id===payEditing);if(x&&!x.tenant_id){$("tenant_id").options[0].textContent=x.tenant_label+" (removed)";$("tenant_id").required=false}}
+  const f=$("pf").value,list=payments.filter(x=>!f||String(x.tenant_id)===f);
+  const sum=k=>list.filter(x=>x.kind===k).reduce((a,x)=>a+Number(x.amount),0);
+  $("psum").textContent="Rent received "+money(sum("Rent"))+". Security held "+money(sum("Security received")-sum("Security refunded"))+".";
+  $("pays").textContent="";
+  list.forEach(x=>{
+    const tr=el("tr",null,$("pays"));
+    [x.paid_on,x.tenant_label,x.kind,x.for_month,money(x.amount),paidBy(x),x.reference,x.note].forEach(v=>el("td",v||"",tr));
+    const td=el("td",null,tr);if(role!=="admin")return;
+    el("button","Edit",td).onclick=()=>{payReset();payEditing=x.id;renderPays();$("tenant_id").value=x.tenant_id??"";P.forEach(k=>$(k).value=x[k]??"");if(!x.bank)$("bank").value="Cash";bankToggle();$("payform").scrollIntoView()};
+    el("button","Delete",td).onclick=async()=>{if(confirm("Delete this transaction of "+money(x.amount)+"?")&&await run(db.from("tm_payments").delete().eq("id",x.id))){payReset();load()}};
+  });
+  if(!list.length)el("td","No transactions yet.",el("tr",null,$("pays"))).colSpan=9;
+}
+function payReset(){payEditing=null;$("payform").reset();$("tenant_id").required=true;$("paid_on").value=today();$("for_month").value=today().slice(0,7);bankToggle()}
+function bankToggle(){const cash=$("bank").value==="Cash";$("ml").hidden=cash;$("rl").textContent=cash?"Receipt number":"Transaction ID / cheque no."}
+function row(body,values){const tr=el("tr",null,$(body));values.forEach(v=>el("td",v||"",tr))}
+const sameCnic=t=>tenants.filter(x=>t.cnic&&digits(x.cnic)===digits(t.cnic)&&digits(t.cnic).length===13);
+function tbl(host,head,rows,foot){const t=el("table",null,host),hr=el("tr",null,el("thead",null,t));head.forEach(h=>el("th",h,hr));const b=el("tbody",null,t);
+  rows.forEach(r=>{const tr=el("tr",null,b);r.forEach(v=>el("td",v==null?"":String(v),tr))});if(foot){const tr=el("tr",null,b);foot.forEach(v=>{el("td",v,tr).style.fontWeight="700"})}}
+function renderCombo(){
+  const t=tenants.find(x=>x.id===open_);if(!t){$("combo").hidden=true;return}
+  const g=sameCnic(t);if(g.length<2){$("combo").hidden=true;return}
+  $("combo").hidden=false;$("cn").textContent="Combined statement: "+t.name+" ("+g.length+" shops)";
+  const now=today().slice(0,7),mon=x=>x.for_month||x.paid_on.slice(0,7);
+  const info=g.map(x=>{const h=hist.filter(q=>q.tenant_id===x.id),pay=payments.filter(q=>q.tenant_id===x.id),rents=pay.filter(q=>q.kind==="Rent");
+    const rentIn=k=>Number(([...h].reverse().find(q=>q.from_month<=k)||h[0]||x).rent);
+    const start=[x.start_date?.slice(0,7),...rents.map(mon),now].filter(Boolean).sort()[0];
+    const sec=pay.reduce((a,q)=>a+(q.kind==="Security received"?1:q.kind==="Security refunded"?-1:0)*Number(q.amount),0);
+    return{x,h,pay,rents,rentIn,start,sec,name:label(shops.find(q=>q.id===x.shop_id))}});
+  const first=info.map(i=>i.start).sort()[0],end=[now,...info.flatMap(i=>i.rents.map(mon))].sort().pop(),months=[];
+  for(let m=first;m<=end&&months.length<240;){months.push(m);let [y,n]=m.split("-").map(Number);n++;if(n>12){n=1;y++}m=y+"-"+String(n).padStart(2,"0")}
+  const per=info.map(i=>{let rent=0,paid=0,due=0;months.forEach(k=>{if(k<i.start)return;const r=i.rentIn(k),p=i.rents.filter(q=>mon(q)===k).reduce((a,q)=>a+Number(q.amount),0);if(k<=now){rent+=r;due+=r-p}paid+=p});return{rent,paid,due}});
+  $("cshops").textContent="";
+  tbl($("cshops"),["Shop","Rent per month","Rent due up to now","Rent received","Outstanding","Security held"],
+    info.map((i,n)=>[i.name,money(i.rentIn(now)),money(per[n].rent),money(per[n].paid),per[n].due<0?"Advance "+money(-per[n].due):money(per[n].due),money(i.sec)]),
+    ["Total",money(info.reduce((a,i)=>a+i.rentIn(now),0)),money(per.reduce((a,p)=>a+p.rent,0)),money(per.reduce((a,p)=>a+p.paid,0)),(()=>{const d=per.reduce((a,p)=>a+p.due,0);return d<0?"Advance "+money(-d):money(d)})(),money(info.reduce((a,i)=>a+i.sec,0))]);
+  const td=per.reduce((a,p)=>a+p.due,0);$("cs").textContent=(td<0?"Advance rent paid in total: "+money(-td):"Total rent outstanding: "+money(td))+". CNIC "+t.cnic+", mobile "+(t.phone||"not set")+".";
+  $("cmon").textContent="";
+  const rows=[...months].reverse().map(k=>{let tr=0,tp=0;const cells=info.map(i=>{if(k<i.start)return"-";const r=i.rentIn(k),p=i.rents.filter(q=>mon(q)===k).reduce((a,q)=>a+Number(q.amount),0);tr+=r;tp+=p;return money(p)+" of "+money(r)});
+    return[k,...cells,money(tp),money(tr-tp),tr-tp<=0?"Paid":tp?"Part paid":k>now?"Advance":"Unpaid"]});
+  tbl($("cmon"),["Month",...info.map(i=>i.name),"Paid total","Balance","Status"],rows);
+  $("ctx").textContent="";
+  const all_=info.flatMap(i=>i.pay.map(q=>({q,shop:i.name}))).sort((a,b)=>b.q.paid_on.localeCompare(a.q.paid_on));
+  tbl($("ctx"),["Date","Shop","Type","For month","Amount","Paid by","Receipt / Transaction no.","Note"],all_.map(({q,shop})=>[q.paid_on,shop,q.kind,q.for_month,money(q.amount),paidBy(q),q.reference,q.note]));
+}
+function renderHistory(){
+  const t=tenants.find(x=>x.id===open_);$("hist").hidden=!t;if(!t){$("combo").hidden=true;return}
+  $("hc").hidden=sameCnic(t).length<2;if($("hc").hidden)$("combo").hidden=true;else if(!$("combo").hidden)renderCombo();
+  $("hn").textContent="History: "+tenantLabel(t);$("hpic").textContent="";if(photoOf(t.id)){const i=el("img",null,$("hpic"));i.src=photoOf(t.id);i.alt="Picture of "+t.name}$("hp").textContent="";
+  [["Electric meter no.",currentMeter(t.shop_id)?.meter_no],["Connection no.",currentMeter(t.shop_id)?.connection_no],["Other shops of this tenant",tenants.filter(x=>x.id!==t.id&&t.cnic&&digits(x.cnic)===digits(t.cnic)).map(x=>label(shops.find(q=>q.id===x.shop_id))).join("; ")||"None"],["Partners",t.has_partners?(partnerText(t.partner_details)||"Yes"):"No"],["Father's name",t.father_name],["CNIC",t.cnic],["Mobile",t.phone],["Address",t.address],["Business",t.business],["Start date",t.start_date],["Rent per month",money(t.rent)],["Security agreed",t.security_amount==null?"":money(t.security_amount)]].forEach(([k,v])=>{const d=el("div",null,$("hp"));el("div",k,d).className="mute";el("div",v||"Not set",d)});
+  const mine=payments.filter(x=>x.tenant_id===t.id),rents=mine.filter(x=>x.kind==="Rent"),mon=x=>x.for_month||x.paid_on.slice(0,7),h=hist.filter(x=>x.tenant_id===t.id);
+  const now=today().slice(0,7);let m=[t.start_date?.slice(0,7),...rents.map(mon),h[0]?.from_month,now].filter(Boolean).sort()[0];
+  const end=[now,...rents.map(mon)].sort().pop(),months=[];
+  while(m<=end&&months.length<240){months.push(m);let [y,n]=m.split("-").map(Number);n++;if(n>12){n=1;y++}m=y+"-"+String(n).padStart(2,"0")}
+  $("hm").textContent="";let due=0;
+  months.reverse().forEach(k=>{
+    const rent=Number(([...h].reverse().find(x=>x.from_month<=k)||h[0]||t).rent),list=rents.filter(x=>mon(x)===k),paid=list.reduce((a,x)=>a+Number(x.amount),0),bal=rent-paid;
+    if(k<=now)due+=bal;
+    row("hm",[k,money(rent),money(paid),money(bal),bal<=0?"Paid":paid?"Part paid":k>now?"Advance":"Unpaid",[...new Set(list.map(paidBy))].join(", ")]);
+  });
+  const sec=mine.reduce((a,x)=>a+(x.kind==="Security received"?1:x.kind==="Security refunded"?-1:0)*Number(x.amount),0);
+  $("hs").textContent=(due<0?"Advance rent paid "+money(-due):"Rent outstanding "+money(due))+". Security held "+money(sec)+".";
+  $("ht").textContent="";mine.forEach(x=>row("ht",[x.paid_on,x.kind,x.for_month,money(x.amount),paidBy(x),x.reference,x.note]));
+  if(!mine.length)el("td","No transactions yet.",el("tr",null,$("ht"))).colSpan=7;
+}
+const photoOf=id=>photos.find(x=>x.tenant_id===id)?.photo;
+async function shrink(file){
+  const img=new Image(),url=URL.createObjectURL(file);img.src=url;await img.decode();
+  const k=Math.min(1,480/Math.max(img.width,img.height)),c=el("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);return c.toDataURL("image/jpeg",0.8);
+}
+async function savePhoto(id,file,replace){
+  let photo;try{photo=await shrink(file)}catch{say("That picture could not be read. Use a JPG or PNG file.");return false}
+  return run(replace?db.from("tm_photos").update({photo}).eq("tenant_id",id):db.from("tm_photos").insert({tenant_id:id,photo}));
+}
+const PK=["plot_number","plot_size","shop_size","allotment_number","allotment_authority","floors_qty","washrooms"];
+let pEditing=null;
+function fillPlaza(p){
+  pEditing=p?p.id:null;$("pl_id").value=p?p.id:"";PK.forEach(k=>$("pl_"+k).value=p?.[k]??"");
+  const mine=p?pOwners.filter(x=>x.plaza_id===p.id):[];
+  document.querySelectorAll(".pcn").forEach(i=>i.value=mine.find(x=>x.owner_name===i.dataset.o)?.cnic||"");
+  document.querySelectorAll("#pown input").forEach(i=>i.checked=mine.some(x=>x.owner_name===i.value));
+}
+function renderPlazas(){
+  const sel=$("pl_id"),cur=sel.value;sel.textContent="";el("option","New plaza",sel).value="";plazas.forEach(p=>{el("option",p.name,sel).value=p.id});sel.value=cur;
+  $("sp").textContent="";plazas.forEach(p=>{el("option",p.name,$("sp")).value=p.id});
+  $("plazas").textContent="";
+  plazas.forEach(p=>{
+    const mine=all.shops.filter(x=>x.plaza_id===p.id&&!x.is_closed),occ=mine.filter(x=>all.tenants.some(t=>t.shop_id===x.id)).length;
+    const closed=all.shops.filter(x=>x.plaza_id===p.id&&x.is_closed).length;
+    const c=el("div",null,$("plazas"));c.className="card";el("h3",p.name,c);
+    const own=pOwners.filter(x=>x.plaza_id===p.id).map(x=>x.owner_name+(x.cnic?" (CNIC "+x.cnic+")":"")).join(", ");
+    [["Plot number",p.plot_number],["Plot size",p.plot_size],["Shop size",p.shop_size],["Owners",own],["Allotment number",p.allotment_number],["Allotment authority",p.allotment_authority],["Floors",p.floors_qty],["Washrooms",p.washrooms],["Shops occupied",occ],["Shops vacant",mine.length-occ],["Closed units",closed]].forEach(([k,v])=>{const r=el("div",null,c);el("span",k+": ",r).className="mute";r.append(v==null||v===""?"Not set":String(v))});
+    if(role==="admin")el("button","Edit profile",c).onclick=()=>{fillPlaza(p);$("plt").scrollIntoView()};
+  });
+}
+function applyOwner(){
+  shops=all.shops.filter(x=>!owner||x.owner_name===owner);
+  const ids=new Set(shops.map(x=>x.id));tenants=all.tenants.filter(x=>ids.has(x.shop_id));
+  const tids=new Set(tenants.map(x=>x.id));payments=all.payments.filter(x=>!owner||tids.has(x.tenant_id));
+  render();
+}
+function chooseOwner(o){owner=o;keep(o||"all");heirReset();$("h_owner").value=o||Object.keys(SHARE)[0];$("ow").value=o;$("pick").hidden=true;$("app").hidden=false;reset();payReset();meterReset();expReset();$("so").value=o;$("pf").value="";open_=null;applyOwner()}
+function expToggle(){const c=$("category").value,clean=c==="Cleaning materials";$("items").hidden=!clean;$("pl").hidden=clean;$("pn").textContent=c==="Guard"?"Guard name":c==="Sweeper"?"Sweeper name":"Paid to (name)"}
+const items=()=>[...document.querySelectorAll("#items input")];
+function expReset(){eEditing=null;$("eform").reset();$("spent_on").value=today();expToggle()}
+function renderExpenses(){
+  const day=$("er").value==="day";$("edl").hidden=!day;$("eml").hidden=day;
+  const key=day?$("ed").value:$("em").value,col=SHARE[owner],period=expenses.filter(x=>x.spent_on.startsWith(key));
+  const list=col?period.filter(x=>Number(x[col])>0):period,val=x=>Number(col?x[col]:x.amount);
+  const by={};list.forEach(x=>by[x.category]=(by[x.category]||0)+val(x));
+  const unsplit=period.filter(x=>SH.every(k=>x[k]==null)).reduce((a,x)=>a+Number(x.amount),0);
+  $("esum").textContent=(owner?owner+" share":"Total")+" for "+key+": "+money(list.reduce((a,x)=>a+val(x),0))+". "+Object.entries(by).map(([k,v])=>k+" "+money(v)).join(", ")+(unsplit?". Not yet split between owners: "+money(unsplit):"");
+  $("exps").textContent="";
+  list.forEach(x=>{
+    const tr=el("tr",null,$("exps"));[x.spent_on,x.category,x.person_name,x.details,money(x.amount),...SH.map(k=>x[k]==null?"":money(x[k])),x.bank,x.reference].forEach(v=>el("td",v||"",tr));
+    const td=el("td",null,tr);if(role!=="admin")return;
+    el("button","Edit",td).onclick=()=>{expReset();eEditing=x.id;["spent_on","category","person_name",...SH].forEach(k=>$(k).value=x[k]??"");$("e_amount").value=x.amount;$("e_bank").value=x.bank||"Cash";$("e_reference").value=x.reference||"";
+      let d=x.details||"";if(x.category==="Cleaning materials"){const [a,...r]=d.split("; "),got=a.split(", ");if(items().some(i=>got.includes(i.value))){items().forEach(i=>i.checked=got.includes(i.value));d=r.join("; ")}}$("e_details").value=d;expToggle();$("et").scrollIntoView()};
+    el("button","Delete",td).onclick=async()=>{if(confirm("Delete this expense of "+money(x.amount)+"?")&&await run(db.from("tm_expenses").delete().eq("id",x.id))){expReset();load()}};
+  });
+  if(!list.length)el("td","No expenses for this period.",el("tr",null,$("exps"))).colSpan=11;
+}
+function heirReset(){hEditing=null;$("hform").reset();if(owner)$("h_owner").value=owner}
+function renderHeirs(){
+  $("heirs").textContent="";
+  heirs.filter(x=>!owner||x.owner_name===owner).forEach(x=>{
+    const tr=el("tr",null,$("heirs"));[x.owner_name,x.name,x.relation,x.cnic,x.phone,x.email,x.bank,x.account_title,x.account_no,x.gets_share?"Yes":"No",x.has_login?"On":"No login"].forEach(v=>el("td",v||"",tr));
+    const td=el("td",null,tr);if(role!=="admin")return;
+    el("button","Edit",td).onclick=()=>{hEditing=x.id;$("h_owner").value=x.owner_name;HK.forEach(k=>$("h_"+k).value=x[k]??"");$("h_gets_share").value=String(x.gets_share);$("ht2").scrollIntoView()};
+    el("button","Delete",td).onclick=async()=>{if(confirm("Delete "+x.name+"?")&&await run(db.from("tm_heirs").delete().eq("id",x.id))){heirReset();load()}};
+    const pw=el("input",null,td);pw.type="password";pw.placeholder="First password";pw.autocomplete="new-password";pw.setAttribute("aria-label","First password for "+x.name);eye(pw,true);
+    el("button","Set password",td).onclick=async()=>{if(pw.value.length<6){say("The password must be at least 6 characters.");return}
+      if(await run(db.rpc("tm_set_heir_password",{p_heir:x.id,p_password:pw.value}))){say("Login set for "+x.name+". Tell them to log in with their CNIC. They will choose their own password the first time.");load()}};
+    el("button","CNIC as first password",td).onclick=async()=>{const d=(x.cnic||"").replace(/\D/g,"");if(d.length!==13){say("Add a full CNIC for "+x.name+" first.");return}
+      if(confirm("Set the first password of "+x.name+" to their 13-digit CNIC without dashes? They must choose their own password when they first log in.")&&await run(db.rpc("tm_set_heir_password",{p_heir:x.id,p_password:d}))){say("Login set for "+x.name+". First password: their 13-digit CNIC without dashes. They will be asked to choose their own password.");load()}};
+    if(x.has_login)el("button","Remove login",td).onclick=async()=>{if(confirm("Remove the login of "+x.name+"?")&&await run(db.rpc("tm_clear_heir_password",{p_heir:x.id}))){say("");load()}};
+  });
+  if(!$("heirs").children.length)el("td","No inheritor added yet.",el("tr",null,$("heirs"))).colSpan=12;
+}
+function monthFigures(m){
+  const rents=all.payments.filter(x=>x.kind==="Rent"&&x.paid_on.startsWith(m)),exps=expenses.filter(x=>x.spent_on.startsWith(m));
+  const add=(l,k)=>l.reduce((a,x)=>a+Number(x[k]||0),0),names=Object.keys(SHARE);
+  const ownerOf=x=>all.shops.find(q=>q.id===all.tenants.find(t=>t.id===x.tenant_id)?.shop_id)?.owner_name;
+  return {rent:add(rents,"amount"),spent:add(exps,"amount"),
+    unowned:add(rents.filter(x=>!names.includes(ownerOf(x))),"amount"),
+    unsplit:add(exps.filter(x=>SH.every(k=>x[k]==null)),"amount"),
+    own:Object.fromEntries(names.map(n=>[n,add(rents.filter(x=>ownerOf(x)===n),"amount")-add(exps,SHARE[n])]))};
+}
+const SLABS=[[600000,0,0],[1200000,0,.15],[1600000,90000,.20],[3200000,170000,.30],[5600000,650000,.40],[Infinity,1610000,.45]];
+const PREV=[0,600000,1200000,1600000,3200000,5600000];
+function slabTax(x){if(x<=0)return 0;for(let i=0;i<SLABS.length;i++){if(x<=SLABS[i][0])return Math.round(SLABS[i][1]+(x-PREV[i])*SLABS[i][2])}return 0}
+function taxYears(){const now=new Date(),cur=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1;let first=cur;
+  all.payments.forEach(p=>{const m=p.for_month||p.paid_on.slice(0,7),y=+m.slice(0,4),mo=+m.slice(5,7);const ty=mo>=7?y:y-1;if(ty<first)first=ty});
+  const r=[];for(let y=cur+1;y>=first;y--)r.push(y);return r}
+function renderTax(){
+  const sel=$("ty");if(!sel.children.length){taxYears().forEach(y=>{const o=el("option",y+"-"+String(y+1).slice(2),sel);o.value=y});const n=new Date(),cur=n.getMonth()>=6?n.getFullYear():n.getFullYear()-1;sel.value=cur}
+  const y=+sel.value,from=y+"-07",to=(y+1)+"-06",num=id=>Math.max(0,+$(id).value||0),names=Object.keys(SHARE);
+  $("slabs").textContent="";[["Up to Rs 600,000","Nil"],["Rs 600,001 to 1,200,000","15% of the amount above Rs 600,000"],["Rs 1,200,001 to 1,600,000","Rs 90,000 + 20% of the amount above Rs 1,200,000"],["Rs 1,600,001 to 3,200,000","Rs 170,000 + 30% of the amount above Rs 1,600,000"],["Rs 3,200,001 to 5,600,000","Rs 650,000 + 40% of the amount above Rs 3,200,000"],["Above Rs 5,600,000","Rs 1,610,000 + 45% of the amount above Rs 5,600,000"]].forEach(r=>{const tr=el("tr",null,$("slabs"));r.forEach(v=>el("td",v,tr))});
+  $("tnote").textContent="Rent counted for the months "+from+" to "+to+" (the month the rent is for). Tax on rent is worked out on net rent after a 20% repairs allowance, added to the owner's other income, at the normal slab rates. The figures use each owner's own shops.";
+  const ownerOf=x=>all.shops.find(q=>q.id===all.tenants.find(t=>t.id===x.tenant_id)?.shop_id)?.owner_name;
+  const body=$("tax");body.textContent="";
+  names.forEach(n=>{if(owner&&owner!==n)return;
+    const rent=all.payments.filter(x=>{const m=x.for_month||x.paid_on.slice(0,7);return x.kind==="Rent"&&m>=from&&m<=to&&ownerOf(x)===n}).reduce((a,x)=>a+Number(x.amount),0);
+    const rep=Math.round(rent*.2),ded=num("t_ded"),net=Math.max(0,rent-rep-ded),tot=net+num("t_other"),tax=slabTax(tot),wh=num("t_wh");
+    const tr=el("tr",null,body);[n,money(rent),money(rep),money(ded),money(net),money(tot),money(tax),money(wh),(tax-wh>=0?money(tax-wh)+" to pay":money(wh-tax)+" refundable")].forEach(v=>el("td",v,tr))});
+}
+function collapsible(){
+  const cards=[...document.querySelectorAll("main .card")].filter(c=>c.querySelector(":scope>h2, :scope>form>h2, :scope>.row>h2")&&!["chg","lock","pick"].includes(c.id));
+  const KEY="azad_closed";let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch{}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+  cards.forEach(c=>{const h=c.querySelector("h2");if(h.classList.contains("tg"))return;let hd=h;while(hd.parentElement!==c)hd=hd.parentElement;hd.classList.add("hd");h.classList.add("tg");h.setAttribute("role","button");h.tabIndex=0;h.setAttribute("aria-expanded","true");
+    const key=h.textContent.trim()||c.className;c.dataset.k=c.className.split(" ").find(x=>x.startsWith("s-"))||key;
+    const setc=v=>{c.classList.toggle("closed",v);h.setAttribute("aria-expanded",String(!v));st[c.dataset.k]=v;save()};
+    h.onclick=()=>setc(!c.classList.contains("closed"));h.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();h.click()}};
+    if(st[c.dataset.k])setc(true);c._set=setc});
+  if(!$("colall")){const b=document.createElement("p");b.className="row";b.style.justifyContent="flex-start";b.innerHTML='<button type="button" id="colall">Collapse all</button><button type="button" id="expall">Expand all</button>';document.querySelector("main .s-sum.row, main .card.s-sum")?.before(b)}
+  if($("colall")){$("colall").onclick=()=>cards.forEach(c=>c._set&&c._set(true));$("expall").onclick=()=>cards.forEach(c=>c._set&&c._set(false))}
+}
+async function fillDue(){if(payEditing||$("kind").value!=="Rent"||!$("tenant_id").value)return;
+  const {data,error}=await db.rpc("tm_rent_due",{p_tenant:+$("tenant_id").value});if(error||!data)return;
+  $("for_month").value=data.month;$("amount").value=data.amount;say("This tenant's oldest unpaid month is "+data.month+". The full monthly rent is filled in. Rent must be paid in month order and in full.")}
+function renderSplit(){
+  const m=$("dm").value,f=monthFigures(m),equal=$("dmode").value==="equal",net=f.rent-f.spent,names=Object.keys(SHARE);
+  let note="Rent received "+money(f.rent)+", expenses "+money(f.spent)+", net "+money(net)+".";
+  if(!equal&&f.unowned)note+=" Rent not linked to any owner: "+money(f.unowned)+".";
+  if(!equal&&f.unsplit)note+=" Expenses not split between owners: "+money(f.unsplit)+".";
+  $("dsum").textContent=note;$("dist").textContent="";
+  names.forEach((n,i)=>{
+    if(owner&&owner!==n)return;
+    const whole=Math.round(net),total=equal?Math.trunc(whole/3)+(i<whole%3?1:0):Math.round(f.own[n]);
+    const list=heirs.filter(x=>x.owner_name===n&&x.gets_share),done=payouts.filter(x=>x.month===m&&x.owner_name===n);
+    const paid=done.reduce((a,x)=>a+Number(x.amount),0);
+    done.forEach(x=>{
+      const tr=el("tr",null,$("dist"));[n,x.payee_name,x.bank,"",x.account_no,money(x.amount)].forEach(v=>el("td",v||"",tr));
+      const td=el("td","Deposited "+x.paid_on+", ref "+x.reference+" ",tr);
+      if(role==="admin")el("button","Undo",td).onclick=async()=>{if(confirm("Remove this deposit record?")&&await run(db.from("tm_payouts").delete().eq("id",x.id)))load()};
+    });
+    const waiting=list.filter(x=>!done.some(d=>d.heir_id===x.id)),left=total-paid;
+    if(!list.length){const tr=el("tr",null,$("dist"));[n,"Add inheritor with a share","","","",money(left),""].forEach(v=>el("td",v,tr));return}
+    if(!waiting.length){if(left)el("td",n+": "+(left>0?money(left)+" still to be paid":money(-left)+" paid in excess")+" after later changes.",el("tr",null,$("dist"))).colSpan=7;return}
+    waiting.forEach((x,j)=>{
+      const amt=left>0?Math.floor(left/waiting.length)+(j<left%waiting.length?1:0):0;
+      const tr=el("tr",null,$("dist"));[n,x.name,x.bank,x.account_title,x.account_no,money(amt)].forEach(v=>el("td",v||"",tr));
+      const td=el("td",null,tr);if(amt<=0){td.textContent="Nothing to pay";return}
+      const ref=el("input",null,td);ref.placeholder="Transaction ID";ref.setAttribute("aria-label","Transaction ID for "+x.name);
+      el("button","Mark deposited",td).onclick=async()=>{if(!ref.value.trim()){alert("Enter the bank transaction ID first.");return}
+        if(!confirm("Record "+money(amt)+" deposited to "+x.name+" for "+m+"?"))return;
+        if(await run(db.from("tm_payouts").insert({month:m,owner_name:n,heir_id:x.id,payee_name:x.name,bank:x.bank,account_no:x.account_no,amount:amt,paid_on:today(),reference:ref.value.trim()})))load()};
+    });
+  });
+}
+const parseCoords=v=>{v=v.trim();if(!v)return {latitude:null,longitude:null};const m=v.match(/^(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)$/);if(!m)return false;const a=+m[1],b=+m[2];if(Math.abs(a)>90||Math.abs(b)>180)return false;return {latitude:+a.toFixed(6),longitude:+b.toFixed(6)}};
+function locCell(tr,s,admin){
+  const td=el("td",null,tr),has=s.latitude!=null&&s.longitude!=null;
+  if(has){const a=el("a",s.latitude+", "+s.longitude,td);a.href="https://www.google.com/maps?q="+s.latitude+","+s.longitude;a.target="_blank";a.rel="noopener"}else el("span","Not set",td).className="mute";
+  if(!admin)return;
+  const i=el("input",null,td);i.placeholder="24.8607, 67.0011";i.style.cssText="width:170px;margin-left:8px";i.setAttribute("aria-label","Coordinates for "+label(s));
+  const save=async v=>{const c=parseCoords(v);if(!v.trim()||!c){say("Enter coordinates like 24.8607, 67.0011.");return}if(await run(db.from("tm_shops").update(c).eq("id",s.id))){say("");load()}};
+  el("button","Save",td).onclick=()=>save(i.value);
+  el("button","My location",td).onclick=()=>{if(!navigator.geolocation||!window.isSecureContext){say("This page cannot use your location here. Open the app from its https link on your phone, or type the coordinates.");return}navigator.geolocation.getCurrentPosition(p=>save(p.coords.latitude+", "+p.coords.longitude),()=>say("Location was not allowed. Type the coordinates instead."),{enableHighAccuracy:true,timeout:15000})};
+  if(has)el("button","Clear",td).onclick=async()=>{if(confirm("Remove the location of "+label(s)+"?")&&await run(db.from("tm_shops").update({latitude:null,longitude:null}).eq("id",s.id)))load()};
+}
+function renderMeters(){
+  const sel=$("m_shop"),cur=sel.value;sel.textContent="";el("option","Choose a shop or unit",sel).value="";shops.forEach(s=>{el("option",label(s),sel).value=s.id});sel.value=cur;
+  $("meters").textContent="";
+  shops.forEach(s=>{
+    const now=currentMeter(s.id);
+    meters.filter(m=>m.shop_id===s.id).sort((a,b)=>b.installed_on.localeCompare(a.installed_on)||b.id-a.id).forEach(m=>{
+      const tr=el("tr",null,$("meters")),num=v=>v==null?"":String(v);
+      [label(s),m.meter_no,m.connection_no,m.details,m.installed_on,m.reason,num(m.old_final_reading),num(m.start_reading),m===now?"Current":"Replaced"].forEach(v=>el("td",v||"",tr));
+      const td=el("td",null,tr);
+      if(m===now)el("button","Change meter",td).onclick=()=>{meterReset();$("m_shop").value=s.id;$("connection_no").value=m.connection_no||"";$("details").value=m.details||"";$("reason").value="Faulty";$("meter_no").focus();$("mt").scrollIntoView()};
+      if(role!=="admin")return;
+      el("button","Edit",td).onclick=()=>{mEditing=m.id;$("m_shop").value=m.shop_id;M.forEach(k=>$(k).value=m[k]??"");$("mt").scrollIntoView()};
+      el("button","Delete",td).onclick=async()=>{if(confirm("Delete meter record "+m.meter_no+"?")&&await run(db.from("tm_meters").delete().eq("id",m.id))){meterReset();load()}};
+    });
+  });
+  if(!$("meters").children.length)el("td","No meters yet. Add the first one above.",el("tr",null,$("meters"))).colSpan=10;
+}
+function meterReset(){mEditing=null;$("mform").reset();$("installed_on").value=today()}
+const cnicFormat=v=>{const d=v.replace(/\D/g,"").slice(0,13);return [d.slice(0,5),d.slice(5,12),d.slice(12)].filter(Boolean).join("-")};
+const mobileFormat=v=>{let d=v.replace(/\D/g,"").replace(/^00/,"");if(/^(9|92)$/.test(d))return "+"+d;d=d.replace(/^92/,"").replace(/^0/,"").slice(0,10);return d?"+92-"+d.slice(0,3)+(d.length>3?"-"+d.slice(3):""):""};
+function preview(){$("next").value=$("rent").value===""?"":money(nextRent($("rent").value,$("increment_percent").value))}
+const titleCase=v=>v.toLowerCase().replace(/(^|[\s\-.'])([a-z\u00c0-\u024f])/g,(m,a,b)=>a+b.toUpperCase());
+function capInput(i){i.addEventListener("input",()=>{const p=i.selectionStart,v=titleCase(i.value);if(v!==i.value){i.value=v;try{i.setSelectionRange(p,p)}catch{}}});i.addEventListener("blur",()=>{i.value=titleCase(i.value.replace(/\s+/g," ").trim())})}
+function parsePartners(v){if(!v)return[];try{const a=JSON.parse(v);if(Array.isArray(a))return a}catch{}return[{name:String(v)}]}
+const PF=[["name","Full name",1],["father","Father's name"],["cnic","CNIC"],["phone","Mobile"],["address","Address"],["share","Share (%)"]];
+function partnerCard(d){
+  const c=el("div",null,$("plist"));c.className="pcard";const h=el("h3",null,c);const t=el("span","Partner",h);
+  const rm=el("button","Remove",h);rm.type="button";rm.onclick=()=>{c.remove();numberPartners()};
+  PF.forEach(([k,lab,req])=>{const l=el("label",lab,c);const i=el("input",null,l);i.dataset.k=k;i.value=d[k]||"";if(req)i.required=true;
+    if(k==="name"||k==="father")capInput(i);
+    if(k==="cnic"){i.inputMode="numeric";i.placeholder="42101-1234567-1";i.maxLength=15;i.oninput=()=>{i.value=cnicFormat(i.value);const f=findPerson(i.value);if(f)fillFrom(c,f)}}
+    if(k==="phone"){i.type="tel";i.placeholder="+92-300-0000000";i.oninput=()=>i.value=mobileFormat(i.value)}
+    if(k==="share"){i.type="number";i.min=0;i.max=100;i.step="0.01"}});
+  numberPartners();return c}
+function numberPartners(){[...$("plist").children].forEach((c,n)=>c.querySelector("h3 span").textContent="Partner "+(n+1))}
+function partnersOut(){return [...$("plist").children].map(c=>{const o={};c.querySelectorAll("input").forEach(i=>{const v=i.value.trim();if(v)o[i.dataset.k]=v});return o}).filter(o=>o.name)}
+function setPartners(v){$("plist").textContent="";parsePartners(v).forEach(partnerCard);if($("has_partners").checked&&!$("plist").children.length)partnerCard({})}
+function partnerText(v){return parsePartners(v).map(p=>[p.name,p.father&&"s/o "+p.father,p.cnic,p.phone,p.share&&p.share+"%",p.address].filter(Boolean).join(", ")).join("  |  ")}
+const digits=v=>(v||"").replace(/\D/g,"");
+function findPerson(c){const d=digits(c);if(d.length!==13)return null;
+  const t=tenants.find(x=>digits(x.cnic)===d&&x.id!==editing);if(t)return{name:t.name,father:t.father_name,phone:t.phone,address:t.address};
+  for(const x of tenants)for(const p of parsePartners(x.partner_details))if(digits(p.cnic)===d)return p;return null}
+function fillFrom(c,f){c.querySelectorAll("input").forEach(i=>{const m={name:f.name,father:f.father||f.father_name,phone:f.phone,address:f.address}[i.dataset.k];if(m&&!i.value)i.value=m})}
+function partnerToggle(){$("pdl").hidden=!$("has_partners").checked;if(!$("pdl").hidden&&!$("plist").children.length)partnerCard({})}
+function reset(){editing=null;$("form").reset();$("plist").textContent="";partnerToggle();$("ft").textContent="Add tenant";preview();options()}
+const BIO="azad_bio";
+const bioGet=()=>{try{return JSON.parse(localStorage.getItem(BIO)||"null")}catch{return null}};
+const bioSet=v=>{try{v?localStorage.setItem(BIO,JSON.stringify(v)):localStorage.removeItem(BIO)}catch{}};
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const rnd=()=>crypto.getRandomValues(new Uint8Array(32));
+let bioOK=false,me=null,hiddenAt=0;
+const bioOn=()=>!!(me&&bioGet()?.uid===me.id);
+async function bioReady(){try{return !!(window.PublicKeyCredential&&window.isSecureContext&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch{return false}}
+function bioButton(){$("bio").hidden=!bioOK;$("bio").textContent=bioOn()?"Turn off fingerprint unlock":"Turn on fingerprint unlock"}
+async function bioEnable(){
+  try{
+    const c=await navigator.credentials.create({publicKey:{challenge:rnd(),rp:{name:"Azad Shopping Center"},user:{id:new TextEncoder().encode(me.id),name:me.email||me.id,displayName:$("role").textContent},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000}});
+    bioSet({uid:me.id,cred:b64(c.rawId)});say("Fingerprint unlock is on for this device.");
+  }catch{say("Fingerprint unlock was not turned on.")}
+  bioButton();
+}
+async function bioCheck(){
+  const st=bioGet();if(!st)return false;
+  try{await navigator.credentials.get({publicKey:{challenge:rnd(),allowCredentials:[{type:"public-key",id:unb64(st.cred)}],userVerification:"required",timeout:60000}});return true}catch{return false}
+}
+function lockNow(){$("who").hidden=$("app").hidden=$("pick").hidden=$("login").hidden=true;$("lock").hidden=false}
+const EYE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYEOFF='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+function eye(i,small){
+  const w=document.createElement("span");w.className="pw"+(small?" sm":"");i.replaceWith(w);w.append(i);
+  const b=document.createElement("button");b.type="button";b.className="eye";b.innerHTML=EYE;b.setAttribute("aria-label","Show password");w.append(b);
+  b.onclick=()=>{const show=i.type==="password";i.type=show?"text":"password";b.innerHTML=show?EYEOFF:EYE;b.setAttribute("aria-label",show?"Hide password":"Show password")};
+}
+function showInheritor(heirs){
+  $("login").hidden=$("chg").hidden=true;$("iv").hidden=false;$("iname").textContent=heirs[0]?.name||"Inheritor";
+  const box=$("icards");box.textContent="";
+  heirs.forEach(h=>{
+    const c=el("div",null,box);c.className="card s-heir";
+    el("h2",h.name+" (inheritor of "+h.owner_name+")",c);
+    const g=el("div",null,c);g.className="grid";
+    [["Relation",h.relation],["CNIC",h.cnic],["Mobile",h.phone],["Email",h.email],["Bank",h.bank],["Account title",h.account_title],["Account no. / IBAN",h.account_no],["Gets a share of the monthly amount",h.gets_share?"Yes":"No"]].forEach(([k,v])=>{const d=el("div",null,g);el("div",k,d).className="mute";el("div",v||"Not set",d)});
+    el("h3","Deposits made to you",c);
+    el("p","Total received: "+money(h.payouts.reduce((a,p)=>a+Number(p.amount),0)),c);
+    const w=el("div",null,c);w.className="scroll";const t=el("table",null,w);
+    const hd=el("tr",null,el("thead",null,t));["Month","Amount","Date","Bank","Account no.","Transaction ID"].forEach(x=>el("th",x,hd));
+    const tb=el("tbody",null,t);
+    h.payouts.forEach(p=>{const tr=el("tr",null,tb);[p.month,money(p.amount),p.paid_on,p.bank,p.account_no,p.reference].forEach(v=>el("td",v||"",tr))});
+    if(!h.payouts.length)el("td","No deposits yet.",el("tr",null,tb)).colSpan=6;
+  });
+}
+async function enter(skipLock){
+  say("");const {data:{session}}=await db.auth.getSession();const user=session?.user;if(!user){$("login").hidden=false;return}
+  me=user;
+  if(!skipLock&&bioOn()&&await bioReady()){lockNow();return}
+  const r=await run(db.from("tm_roles").select("role,full_name").eq("user_id",user.id).maybeSingle());
+  if(!r||!r.role){say("This account has no Admin or Manager role yet.");await db.auth.signOut();return}
+  role=r.role;$("role").textContent=(r.full_name?r.full_name+" · ":"")+(role==="admin"?"Admin":"Manager");bioOK=await bioReady();bioButton();
+  $("login").hidden=true;$("who").hidden=$("pick").hidden=false;
+  await load();const o=kept();if(o!==null&&all.shops.length&&($("who").hidden===false))chooseOwner(o==="all"?"":o);
+}
+if(!window.supabase)say("Could not load. Check your internet connection and reopen.");
+else{
+  const SB_URL="https://kmwqyngwvmjgkiacsqby.supabase.co",SB_KEY="sb_publishable_KYKuBlAeqAB9-BgIeh7jng_Yh95rUYT";
+  db=supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:"azad-tenant-app-auth"}});
+  if(bioGet())$("login").hidden=true;
+  ownerOptions($("so"));
+  Object.keys(SHARE).forEach(o=>{const l=el("label",null,$("pown"));const i=el("input",null,l);i.type="checkbox";i.value=o;l.append(o)});
+  $("pl_id").onchange=()=>fillPlaza(plazas.find(p=>String(p.id)===$("pl_id").value));$("pnew").onclick=()=>fillPlaza(null);
+  document.querySelectorAll(".pcn").forEach(i=>i.oninput=e=>e.target.value=cnicFormat(e.target.value));
+  $("pform").onsubmit=async e=>{e.preventDefault();
+    if(!pEditing&&role!=="admin"){say("Only Admin can add a new plaza.");return}
+    const row={};PK.forEach(k=>row[k]=$("pl_"+k).value.trim()||null);
+    if(!pEditing&&!row.plot_number&&!row.plot_size){say("Enter at least the plot number or plot size.");return}
+    let id=pEditing;
+    if(!id){const name=prompt("Name of the new plaza");if(!name)return;row.name=name.trim();const r=await run(db.from("tm_plazas").insert(row).select("id").single());if(!r)return;id=r.id}
+    else{if(role!=="admin"){say("Only Admin can change a plaza profile.");return}if(!await run(db.from("tm_plazas").update(row).eq("id",id)))return}
+    if(role==="admin"){
+      const chosen=[...document.querySelectorAll("#pown input")].filter(i=>i.checked).map(i=>i.value);
+      if(!await run(db.from("tm_plaza_owners").delete().eq("plaza_id",id)))return;
+      if(chosen.length&&!await run(db.from("tm_plaza_owners").insert(chosen.map(o=>({plaza_id:id,owner_name:o,cnic:document.querySelector('.pcn[data-o="'+o+'"]').value||null})))))return}
+    say("");fillPlaza(null);load()};
+  FLOORS.forEach((f,i)=>{el("option",f,$("sf")).value=i+1});
+  db.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT")sessionEnded()});
+  let pend=null;
+  async function callLogin(d,pw,np){
+    const r=await fetch(SB_URL+"/functions/v1/cnic-login",{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY},body:JSON.stringify(np?{cnic:d,password:pw,new_password:np}:{cnic:d,password:pw})});
+    const j=await r.json().catch(()=>({}));return {ok:r.ok,j};
+  }
+  eye($("pass"));eye($("np1"));eye($("np2"));
+  $("login").onsubmit=async e=>{e.preventDefault();const id=$("email").value.trim(),pw=$("pass").value;say("");let error=null;
+    if(id.includes("@"))({error}=await db.auth.signInWithPassword({email:id,password:pw}));
+    else{const d=id.replace(/\D/g,"");
+      if(d.length!==13){say("Enter your email, or your 13-digit CNIC.");return}
+      try{
+        const {ok,j}=await callLogin(d,pw);
+        if(!ok)error={message:j.error||"Login failed. Try again."};
+        else if(j.kind==="inheritor"){$("pass").value="";if(j.must_change){pend={d,pw};$("login").hidden=true;$("chg").hidden=false;$("np1").focus()}else showInheritor(j.heirs);return}
+        else if(j.access_token)error=(await db.auth.setSession({access_token:j.access_token,refresh_token:j.refresh_token})).error;
+        else error={message:"Login failed. Try again."};
+      }catch{error={message:"Could not reach the server. Check your internet connection."}}}
+    if(error)say(error.message);else{$("pass").value="";enter(true)}};
+  $("chg").onsubmit=async e=>{e.preventDefault();say("");
+    if($("np1").value!==$("np2").value){say("The two passwords do not match.");return}
+    try{const {ok,j}=await callLogin(pend.d,pend.pw,$("np1").value);
+      if(!ok||j.kind!=="inheritor"||j.must_change||!j.heirs){say(j.error||"Could not save the new password. Try again.");return}
+      pend=null;$("np1").value=$("np2").value="";showInheritor(j.heirs)}
+    catch{say("Could not reach the server. Check your internet connection.")}};
+  $("chgx").onclick=()=>{pend=null;$("chg").hidden=true;$("login").hidden=false;$("np1").value=$("np2").value="";say("")};
+  $("iout").onclick=()=>location.reload();
+  $("bio").onclick=async()=>{if(bioOn()){bioSet(null);say("Fingerprint unlock is off.");bioButton()}else await bioEnable()};
+  $("unlock").onclick=async()=>{if(await bioCheck()){$("lock").hidden=true;enter(true)}else say("Could not verify you. Try again, or use your password.")};
+  $("usepw").onclick=async()=>{keep(null);$("lock").hidden=true;$("login").hidden=false;say("");try{await db.auth.signOut({scope:"local"})}catch{}};
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}
+    if(hiddenAt&&Date.now()-hiddenAt>120000&&!$("who").hidden&&bioOK&&bioOn())lockNow();hiddenAt=0});
+  $("out").onclick=async()=>{keep(null);try{await db.auth.signOut({scope:"local"})}catch{}location.reload()};
+  $("rent").oninput=$("increment_percent").oninput=preview;$("q").oninput=render;$("cancel").onclick=reset;
+  $("form").onsubmit=async e=>{e.preventDefault();const row={};F.forEach(k=>row[k]=$(k).value===""?null:$(k).value);
+    row.has_partners=$("has_partners").checked;const pa=row.has_partners?partnersOut():[];row.has_partners=pa.length>0;row.partner_details=pa.length?JSON.stringify(pa):null;
+    if(!row.has_partners&&$("has_partners").checked){say("Add at least one partner with a full name, or untick the partners box.");return}
+    ["name","father_name"].forEach(k=>{if(row[k])row[k]=titleCase(row[k].replace(/\s+/g," ").trim())});
+    const file=$("photo").files[0];say("");
+    const saved=await run(editing?db.from("tm_tenants").update(row).eq("id",editing).select("id").single():db.from("tm_tenants").insert(row).select("id").single());
+    if(saved){if(file)await savePhoto(saved.id,file,!!photoOf(saved.id));reset();load()}};
+  $("shopform").onsubmit=async e=>{e.preventDefault();const c=parseCoords($("sc").value);if(!c){say("Enter coordinates like 24.8607, 67.0011, or leave the box empty.");return}if(await run(db.from("tm_shops").insert({plaza_id:+$("sp").value,floor:+$("sf").value,shop_no:+$("sn").value,owner_name:$("so").value||null,...c}))){e.target.reset();load()}};
+  BANKS.forEach(b=>el("option",b,$("bank")));$("bank").onchange=bankToggle;$("hx").onclick=()=>{open_=null;renderHistory()};$("hc").onclick=()=>{renderCombo();$("combo").scrollIntoView({behavior:"smooth",block:"start"})};$("cx").onclick=()=>{$("combo").hidden=true};$("cprint").onclick=()=>{document.body.classList.add("pc");try{window.print()}finally{setTimeout(()=>document.body.classList.remove("pc"),500)}};
+  payReset();$("pf").onchange=renderPays;$("pcancel").onclick=()=>{payReset();renderPays()};
+  $("payform").onsubmit=async e=>{e.preventDefault();const row={};P.forEach(k=>row[k]=$(k).value===""?null:$(k).value);
+    if(row.bank==="Cash")row.method="Cash";
+    const t=tenants.find(x=>String(x.id)===$("tenant_id").value);if(t){row.tenant_id=t.id;row.tenant_label=tenantLabel(t)}
+    if(await run(payEditing?db.from("tm_payments").update(row).eq("id",payEditing):db.from("tm_payments").insert(row))){say("");payReset();load()}};
+  $("padd").onclick=()=>partnerCard({});["name","father_name","h_name","h_relation","h_account_title"].forEach(k=>capInput($(k)));
+  const sameTitle=()=>{const v=$("h_account_title").value.trim().toLowerCase();if(["same","self","same as name"].includes(v)&&$("h_name").value.trim())$("h_account_title").value=titleCase($("h_name").value.trim())};
+  $("h_account_title").addEventListener("input",sameTitle);$("h_account_title").addEventListener("blur",sameTitle);
+  $("cnic").oninput=e=>{e.target.value=cnicFormat(e.target.value);const f=findPerson(e.target.value);
+    if(f&&!editing){[["name",f.name],["father_name",f.father||f.father_name],["phone",f.phone],["address",f.address]].forEach(([k,v])=>{if(v&&!$(k).value)$(k).value=v});say("Details filled from an existing record. Please check them.")}};$("phone").oninput=e=>e.target.value=mobileFormat(e.target.value);
+  BANKS.forEach(b=>el("option",b,$("e_bank")));$("ed").value=today();$("em").value=today().slice(0,7);expReset();
+  ["",...Object.keys(SHARE)].forEach(o=>{el("option",o||"All owners",$("ow")).value=o;el("button",o||"All owners",$("picks")).onclick=()=>chooseOwner(o)});
+  $("ow").onchange=()=>chooseOwner($("ow").value);
+  $("category").onchange=expToggle;$("ecancel").onclick=expReset;$("er").onchange=$("ed").onchange=$("em").onchange=renderExpenses;
+  $("eform").onsubmit=async e=>{e.preventDefault();const c=$("category").value,clean=c==="Cleaning materials";
+    const row={spent_on:$("spent_on").value,category:c,person_name:clean?null:$("person_name").value||null,details:[clean?items().filter(i=>i.checked).map(i=>i.value).join(", "):"",$("e_details").value].filter(Boolean).join("; ")||null,amount:$("e_amount").value,bank:$("e_bank").value,reference:$("e_reference").value||null};
+    SH.forEach(k=>row[k]=$(k).value===""?null:$(k).value);
+    const sum=SH.reduce((a,k)=>a+Number(row[k]),0);
+    if(SH.some(k=>row[k]!=null)&&sum!==Number(row.amount)){say("Owner shares add up to "+money(sum)+", but the total is "+money(row.amount)+".");alert($("msg").textContent);return}
+    if(await run(eEditing?db.from("tm_expenses").update(row).eq("id",eEditing):db.from("tm_expenses").insert(row))){say("");$("ed").value=row.spent_on;$("em").value=row.spent_on.slice(0,7);expReset();load()}};
+  Object.keys(SHARE).forEach(o=>{el("option",o,$("h_owner")).value=o});
+  el("option","Not set",$("h_bank")).value="";BANKS.slice(1).forEach(b=>el("option",b,$("h_bank")));
+  $("dm").value=today().slice(0,7);$("dm").onchange=$("dmode").onchange=renderSplit;$("ty").onchange=$("t_other").oninput=$("t_ded").oninput=$("t_wh").oninput=renderTax;$("tenant_id").addEventListener("change",fillDue);$("kind").addEventListener("change",fillDue);$("hcancel").onclick=heirReset;
+  $("h_cnic").oninput=e=>e.target.value=cnicFormat(e.target.value);$("h_phone").oninput=e=>e.target.value=mobileFormat(e.target.value);
+  $("hform").onsubmit=async e=>{e.preventDefault();const row={owner_name:$("h_owner").value,gets_share:$("h_gets_share").value==="true"};HK.forEach(k=>row[k]=$("h_"+k).value.trim()||null);
+    if(await run(hEditing?db.from("tm_heirs").update(row).eq("id",hEditing):db.from("tm_heirs").insert(row))){say("");heirReset();load()}};
+  $("has_partners").onchange=partnerToggle;
+  meterReset();$("mcancel").onclick=meterReset;
+  $("mform").onsubmit=async e=>{e.preventDefault();const row={shop_id:+$("m_shop").value};M.forEach(k=>row[k]=$(k).value===""?null:$(k).value);
+    if(await run(mEditing?db.from("tm_meters").update(row).eq("id",mEditing):db.from("tm_meters").insert(row))){say("");meterReset();load()}};
+  enter();
+}
+</script></body></html>
