@@ -831,7 +831,8 @@ function errText(e){ const st=e&&e.status, m=(e&&e.message)||'';
   if(e&&e.name==='QuotaExceededError') return 'Not saved. The computer is out of storage space.';
   if(m==='session') return 'Not saved. Your login ended. Log in again.';
   if(st===403) return 'Not saved. This login is not allowed to save this. '+(e.detail?'('+e.detail+')':'Ask the owner.');
-  if(st===409||m==='conflict') return 'Not saved. Someone changed the same record at the same time. Try once more.';
+  if(st===409&&/receipt/i.test(e.detail||'')) return 'Not saved. This receipt number is already used by another client entry.';
+  if(st===409||m==='conflict') return 'Not saved. The database refused it'+(e.detail?' ('+e.detail+')':' (a record clashes with an existing one)')+'. Try once more.';
   if(e instanceof TypeError||/fetch|network/i.test(m)) return 'Not saved. No internet. Check the connection and try again.';
   return 'Not saved. '+(m||'Unknown problem')+(e&&e.detail?' ('+e.detail+')':'')+'. Try again; if it repeats tell the owner.'; }
 async function write(fn, ok, adding){
@@ -1576,12 +1577,14 @@ $('restoreFile').onchange=async()=>{ pending=null; $('restoreBtn').hidden=true; 
     d.loans=Array.isArray(d.loans)?d.loans.filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)):[];
     d.stock=d.stock??[]; d.refunds=Array.isArray(d.refunds)?d.refunds.filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)):[];
     if(!Array.isArray(d.stock)||!d.stock.every(x=>plain(x)&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)&&['buy','sell'].includes(x.type)&&typeof x.item==='string'&&Number.isFinite(x.qty)&&Number.isFinite(x.rate))) throw 0;
+    const liveBy=new Map(entries.map(e=>[e.receipt,e])), seen=new Set(); d.skipped=[];
+    d.entries=d.entries.filter(x=>{ if(!x.receipt) return true; const l=liveBy.get(x.receipt); if((l&&l.id!==x.id)||seen.has(x.receipt)){ d.skipped.push({r:x.receipt,n:x.name,l:l?l.name:'another entry in this backup'}); return false; } seen.add(x.receipt); return true; });
     pending=d; $('restoreBtn').hidden=false;
-    $('restoreInfo').textContent=`Backup of ${isDate(d.date)?nice(d.date):'unknown date'}: ${d.entries.length} client entries, ${d.expenses.length} expenses, ${d.stock.length} stock records. Matching records will be replaced by the backup copy. Other records stay.`; }
+    $('restoreInfo').textContent=`Backup of ${isDate(d.date)?nice(d.date):'unknown date'}: ${d.entries.length} client entries, ${d.expenses.length} expenses, ${d.stock.length} stock records. Matching records will be replaced by the backup copy. Other records stay.`+(d.skipped.length?` LEFT OUT: ${d.skipped.length} backup entries, because their receipt number already belongs to a different client (backup name, then who has it now): `+d.skipped.slice(0,10).map(x=>x.r+' '+(x.n||'')+' / '+(x.l||'')).join('; ')+(d.skipped.length>10?'; and '+(d.skipped.length-10)+' more.':'.'):''); }
   catch{ $('restoreInfo').textContent='This file is not a valid Al-Makkah backup.'; } };
 $('restoreBtn').onclick=async()=>{ if(!admin||!pending) return; const d=pending;
   const rows=['entries','expenses','stock','refunds','tasks','loans'].flatMap(c=>(d[c]||[]).map(({id,...o})=>[c+'/'+id,o]));
-  if(await write(()=>db.bulk(rows),'Records restored')){ await keepNumber(num(d.lastReceipt)); pending=null; $('restoreBtn').hidden=true; $('restoreFile').value=''; $('restoreInfo').textContent=''; } };
+  if(await write(()=>db.bulk(rows),'Records restored'+(d.skipped&&d.skipped.length?'. Left out '+d.skipped.length+' with a clashing receipt number.':''))){ await keepNumber(num(d.lastReceipt)); pending=null; $('restoreBtn').hidden=true; $('restoreFile').value=''; $('restoreInfo').textContent=''; } };
 
 /* storage on this computer */
 const newId=()=>hex(crypto.getRandomValues(new Uint8Array(12)));
