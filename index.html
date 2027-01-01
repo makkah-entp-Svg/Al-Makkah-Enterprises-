@@ -198,6 +198,7 @@ input[readonly]{background:var(--line);cursor:default}
     </fieldset>
     <fieldset class="wide sec c-rec" id="recSec"><legend>Amount received</legend>
     <label id="recWrap">Received now (Rs)<input type="number" min="0" step="1" id="e-received" value="0" required></label>
+    <label id="recModeWrap">Payment receiving mode<select id="e-recMode"><option>Cash</option><option>Easypaisa</option><option>Jazz Cash</option><option>ABL</option></select></label>
     </fieldset>
     <fieldset class="wide sec c-status"><legend>Status</legend>
     <label>Status<select id="e-status"><option>Pending</option><option>Submitted</option><option>Completed</option><option>Delivered</option><option value="Refund">Refund</option></select></label>
@@ -226,7 +227,7 @@ input[readonly]{background:var(--line);cursor:default}
     <label class="wide">Details (optional)<input id="ev-note" autocomplete="off" placeholder="e.g. Fee challan not attached; courier TCS 12345"></label>
     <div class="row wide"><button>Add to history</button></div></form></div>
   <div class="panel" id="payPanel" hidden><h2>Payments</h2><div id="payList"></div>
-    <form class="grid" id="payForm"><label>Payment date<input type="date" id="p-date" required></label><label>Amount (Rs)<input type="number" min="1" step="1" id="p-amt" required></label><button>Add payment</button></form>
+    <form class="grid" id="payForm"><label>Payment date<input type="date" id="p-date" required></label><label>Amount (Rs)<input type="number" min="1" step="1" id="p-amt" required></label><label>Payment receiving mode<select id="p-mode"><option>Cash</option><option>Easypaisa</option><option>Jazz Cash</option><option>ABL</option></select></label><button>Add payment</button></form>
     <h3 id="refHead" style="margin:18px 0 6px">Request a refund (the admin must approve it)</h3>
     <form class="grid" id="refundForm"><label>Refund date<input type="date" id="rf-date" required></label><label>Refund amount (Rs)<input type="number" min="1" step="1" id="rf-amt" required></label><label>Reason<input id="rf-reason" maxlength="120" required placeholder="e.g. service cancelled"></label><label>Refunded through<select id="rf-through"><option>Cash</option><option>Easy Paisa</option><option>Easy Paisa 1Link</option><option>ABL</option><option>ABL 1Link</option><option>Jazz Cash</option><option>Jazz Cash 1Link</option><option>Others</option></select></label><label>Trx ID (if sent online)<input id="rf-trx" maxlength="40"></label><label class="wide chk"><input type="checkbox" id="rf-cancel" checked> Service cancelled: close the bill at the amount the shop keeps</label><div class="wide mute" id="rf-hint"></div><button class="req">Send refund request</button></form>
   </div>
@@ -1348,7 +1349,7 @@ $('entryForm').onsubmit=async ev=>{ ev.preventDefault(); selfReceiver(); fmtFiel
   const rec=editE?paid(old):num($('e-received').value);
   if(!editE&&lastNo===null) return toast('Receipt number is still loading. Try again.');
   o.receipt=editE?old.receipt:nextReceipt();
-  o.payments=editE?(old.payments||[]):(rec>0?[{date:o.date,amount:rec}]:[]);
+  o.payments=editE?(old.payments||[]):(rec>0?[{date:o.date,amount:rec,through:$('e-recMode').value}]:[]);
   o.events=[...evs(old||{})]; if(old?old.status!==o.status:o.status!=='Pending'){ if(STATUS_EV[o.status]) o.events.push(mkEv(STATUS_EV[o.status],({Submitted:[o.challan&&'Challan '+o.challan,o.psid&&'PSID '+o.psid,o.payTrx&&'Trx ID '+o.payTrx].filter(Boolean).join(' · '),Delivered:[o.rcvName&&'Received by '+o.rcvName,o.rcvCnic,o.rcvMobile].filter(Boolean).join(' · ')})[o.status]||'')); }
   o.createdAt=old?.createdAt??Date.now(); o.by=old?(old.by??''):(admin?'Admin':'Manager'); Object.assign(o,old?stampOld(old):stampNew());
   const id=editE;
@@ -1403,7 +1404,7 @@ document.addEventListener('click',async ev=>{ if(ev.target.id!=='advMove'||!admi
   await write(async()=>{ await db.collection('entries').doc(e.id).update({payments:[...(e.payments||[]),{date:d,amount:-a,through:'Advance moved to '+t.receipt}]}); await db.collection('entries').doc(t.id).update({payments:[...(t.payments||[]),{date:d,amount:a,through:'Advance from '+e.receipt}]}); },'Advance moved to '+t.receipt); });
 $('payForm').onsubmit=async ev=>{ ev.preventDefault(); const e=entries.find(x=>x.id===editE); if(!e)return;
   const a=num($('p-amt').value); if(a<=0) return fail('p-amt','Enter the amount.');
-  if(await write(()=>db.collection('entries').doc(e.id).update({payments:[...(e.payments||[]),{date:$('p-date').value,amount:a}]}),'Payment added')) $('p-amt').value='';
+  if(await write(()=>db.collection('entries').doc(e.id).update({payments:[...(e.payments||[]),{date:$('p-date').value,amount:a,through:$('p-mode').value}]}),'Payment added')) $('p-amt').value='';
 };
 
 /* expenses */
