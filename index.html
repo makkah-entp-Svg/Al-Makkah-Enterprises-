@@ -36,7 +36,7 @@ header p{margin:4px 0 0;font-size:13px;color:#cfe4da}
 nav{display:flex;gap:4px;flex-wrap:wrap;padding-block:12px}
 nav a{padding:8px 14px;border-radius:6px;color:var(--fg);text-decoration:none;font-weight:600;border:1px solid var(--line);background:var(--panel)}
 nav a[aria-current]{background:var(--accent);color:var(--on);border-color:var(--accent)}
-nav a#navTasks{background:#ffd400;color:#241c00;border-color:#8a6d00}nav a#navTasks[aria-current]{background:#ffd400;color:#241c00;border:2px solid #241c00;padding:7px 13px;box-shadow:0 0 0 2px #ffd400}
+#subnav[hidden]{display:none}#subnav{margin-top:6px;padding-left:12px;border-left:4px solid #8a6d00}#subnav a[aria-current]{background:var(--accent);color:var(--on);border-color:var(--accent)}nav a#navTasks{background:#ffd400;color:#241c00;border-color:#8a6d00}nav a#navTasks[aria-current]{background:#ffd400;color:#241c00;border:2px solid #241c00;padding:7px 13px;box-shadow:0 0 0 2px #ffd400}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-block:4px 40px}
 section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
 h2{font:600 18px var(--head);margin:0}
@@ -129,7 +129,8 @@ input[readonly]{background:var(--line);cursor:default}
   </div>
 </div>
 <div class="wrap" id="app" hidden>
-<nav id="nav"><a href="#today">Today</a><a href="#tasks" id="navTasks">Tasks<span class="rbadge" id="taskBadge"></span></a><a href="#entry">New entry</a><a href="#records">Records</a><a href="#expenses">Expenses</a><a href="#stock">Stock</a><a href="#loans" id="navLoans" hidden>Loans</a><a href="#refunds">Refunds<span class="rbadge" id="refBadge"></span></a><a href="#reports">Reports</a><a href="#manager" id="navMgr" hidden>Manager profile</a><a href="#shop" id="navShop" hidden>Shop profile</a></nav>
+<nav id="nav"><a href="#today" id="navToday">Today<span class="rbadge" id="todayBadge"></span></a><a href="#records">Records</a><a href="#expenses">Expenses</a><a href="#stock">Stock</a><a href="#loans" id="navLoans" hidden>Loans</a><a href="#refunds">Refunds<span class="rbadge" id="refBadge"></span></a><a href="#reports">Reports</a><a href="#manager" id="navMgr" hidden>Manager profile</a><a href="#shop" id="navShop" hidden>Shop profile</a></nav>
+<nav id="subnav" hidden><a href="#entry">New entry</a><a href="#tasks" id="navTasks">Tasks<span class="rbadge" id="taskBadge"></span></a></nav>
 <div id="status" class="note" role="status">Opening your records…</div>
 <a href="#today" id="remindBar" hidden></a>
 <main>
@@ -850,7 +851,9 @@ async function write(fn, ok, adding){
 function show(){ if(location.hash==='#loans'&&role&&!$('l-date').value) $('l-date').value=today();
   const want=location.hash.slice(1), v = ['today','entry','records','expenses','stock','tasks','refunds','reports','manager','shop','loans'].includes(want)&&((want!=='manager'&&want!=='shop')||admin) ? want : 'today';
   document.querySelectorAll('main>section').forEach(s=>s.hidden = s.id!=='v-'+v);
-  document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
+  const inToday=['today','entry','tasks'].includes(v); $('subnav').hidden=!inToday||!role;
+  document.querySelectorAll('#nav a').forEach(a=>(a.hash==='#'+v||(a.id==='navToday'&&inToday)) ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('#subnav a').forEach(a=>a.hash==='#'+v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   if(v==='manager') loadProfile();
   if(v==='shop') fillShop();
 }
@@ -1351,7 +1354,7 @@ $('refundForm').onsubmit=async ev=>{ ev.preventDefault(); if(admin||!role) retur
 };
 const reqStatus=r=>`<span class="${r.status==='Approved'?'good':r.status==='Rejected'?'bad':'warn'}"><strong>${esc(r.status)}</strong></span>`;
 function reqRows(list,actions){ return list.map(r=>`<tr><td>${nice(r.date)}</td><td class="txt">${esc(r.receipt)}<br>${esc(r.name)}</td><td class="n">${rs(num(r.amount))}${r.cancel?'<br><span class="mute">cancel service</span>':''}</td><td class="txt">${esc(r.reason||'')}</td><td class="txt">${esc([r.through,r.trx].filter(Boolean).join(' · '))}</td><td class="txt">${esc(r.user||'')}${r.device?'<br><span class="mute">'+esc(r.device)+'</span>':''}</td><td>${reqStatus(r)}${r.decidedBy?'<br><span class="mute">by '+esc(r.decidedBy)+'</span>':''}</td>${actions?`<td>${r.status==='Pending'&&admin?`<button type="button" class="ok small" data-rfok="${esc(r.id)}">Approve</button> <button type="button" class="del small${armed==='rfno/'+r.id?' armed':''}" data-rfno="${esc(r.id)}">${armed==='rfno/'+r.id?'Confirm reject':'Reject'}</button>`:''}</td>`:''}</tr>`).join(''); }
-function renderTasks(){ const open=tasks.filter(t=>t.status==='Open'); $('taskBadge').textContent=open.length||'';
+function renderTasks(){ const open=tasks.filter(t=>t.status==='Open'); $('taskBadge').textContent=open.length||''; $('todayBadge').textContent=open.length||'';
   $('taskAdd').hidden=!admin; const sel=$('t-entry'); if(admin&&document.activeElement!==sel){ const cur=sel.value, q=($('t-entrySearch').value||'').trim().toLowerCase(); let pool=q?entries.filter(e=>[e.receipt,e.name,e.father,e.cnic,e.mobile].join(' ').toLowerCase().includes(q)).slice(0,100):entries.slice(0,300); const keep=entries.find(e=>e.id===cur); if(!q&&keep&&!pool.includes(keep)) pool=[keep,...pool]; sel.innerHTML='<option value="">'+(q&&!pool.length?'No client found':'No client (general task)')+'</option>'+pool.map(e=>`<option value="${esc(e.id)}">${esc(e.receipt)} · ${esc(e.name)}</option>`).join(''); sel.value=(cur&&pool.some(e=>e.id===cur))?cur:(q&&pool.length?pool[0].id:''); }
   $('taskNote').textContent=admin?'The manager sees these tasks and can mark them done. Only you can add, reopen or delete.':'Tasks from the admin. Do the High priority ones first, then press Mark done.';
   const t0=today(), pr={High:0,Medium:1,Low:2};
