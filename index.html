@@ -295,7 +295,7 @@ input[readonly]{background:var(--line);cursor:default}
     <label>Date<input type="date" id="sa-date" required></label>
     <label>Customer (leave blank for walk-in)<input id="sa-cust" autocapitalize="words" placeholder="Walk-in customer"></label>
     <label>Mobile (optional)<input id="sa-mobile" type="tel" placeholder="+92-300-0000000"></label>
-    <label>Item / service<input id="sa-item" list="dl-saleitems" autocapitalize="words" required placeholder="e.g. Photocopy, Printout, Form"><datalist id="dl-saleitems"></datalist></label>
+    <label>Item / service<input id="sa-item" list="dl-saleitems" autocapitalize="words" required placeholder="e.g. Photocopy, Printout, Form"><datalist id="dl-saleitems"></datalist><small id="sa-info" class="mute"></small></label>
     <label>Quantity<input type="number" min="1" step="1" id="sa-qty" value="1" required></label>
     <label>Rate (Rs)<input type="number" min="0" step="1" id="sa-rate" required></label>
     <label>Total (Rs)<input id="sa-total" readonly value="0"></label>
@@ -972,21 +972,30 @@ const loanPaid=l=>(l.repayments||[]).reduce((a,r)=>a+num(r.amount),0), loanBal=l
 var sales=[];
 const saleAmt=x=>num(x.amount);
 function saleTotal(from,to){ return sales.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)).reduce((a,x)=>a+saleAmt(x),0); }
-function renderSales(){ if(!role) return; const t=today(), day=sales.filter(x=>x.date===t), tot=day.reduce((a,x)=>a+saleAmt(x),0), by=m=>day.filter(x=>x.mode===m).reduce((a,x)=>a+saleAmt(x),0);
+function allSales(){ return [...sales,...stock.filter(r=>r.walkin&&r.type==='sell').map(r=>({id:r.id,date:r.date,cust:r.party==='Walk-in customer'?'':r.party,mobile:r.partyMobile||'',item:r.item,qty:r.qty,rate:r.rate,amount:stockAmt(r),mode:r.mode,note:r.note,by:r.by,createdAt:r.createdAt,fromStock:true}))]; }
+function saleItem(){ const k=itemKey($('sa-item').value), it=k?ledger(stock).items.get(k):null; return it&&it.qty>0?it:null; }
+function saleFetch(){ const it=saleItem(), info=$('sa-info'), rate=$('sa-rate'); if(!it){ info.textContent=''; rate.readOnly=false; return; }
+  const v=sellingRate(itemKey(it.name)); info.textContent='From stock. In hand: '+it.qty+(v===null?'. Selling rate not set'+(admin?', type it.':', ask the admin.'):''); rate.readOnly=!admin; if(v!==null&&(!admin||!rate.value||rate.dataset.auto===rate.value)){ rate.value=v; rate.dataset.auto=String(v); saleCalc(); } }
+function renderSales(){ if(!role) return; const SA=allSales(), t=today(), day=SA.filter(x=>x.date===t), tot=day.reduce((a,x)=>a+saleAmt(x),0), by=m=>day.filter(x=>x.mode===m).reduce((a,x)=>a+saleAmt(x),0);
   $('saleStats').innerHTML=stat('Sales today',tot,'good')+stat('Number of sales today',day.length)+['Cash','Easypaisa','Jazz Cash','ABL'].map(m=>stat(m+' today',by(m))).join('');
-  $('dl-saleitems').innerHTML=[...new Set(sales.map(x=>x.item))].slice(0,200).map(v=>`<option value="${esc(v)}">`).join('');
+  $('dl-saleitems').innerHTML=[...new Set([...[...ledger(stock).items.values()].filter(i=>i.qty>0).map(i=>i.name),...sales.map(x=>x.item)])].slice(0,300).map(v=>`<option value="${esc(v)}">`).join(''); saleFetch();
   const fd=$('sf-date').value, q=$('sf-q').value.trim().toLowerCase(), dq=q.replace(/\D/g,'');
-  const list=sales.filter(x=>(!fd||x.date===fd)&&(!q||[x.item,x.cust,x.note].join(' ').toLowerCase().includes(q)||(dq.length>=4&&String(x.mobile||'').replace(/\D/g,'').includes(dq)))).sort((a,b)=>String(b.date).localeCompare(String(a.date))||num(b.createdAt)-num(a.createdAt)).slice(0,200);
+  const list=SA.filter(x=>(!fd||x.date===fd)&&(!q||[x.item,x.cust,x.note].join(' ').toLowerCase().includes(q)||(dq.length>=4&&String(x.mobile||'').replace(/\D/g,'').includes(dq)))).sort((a,b)=>String(b.date).localeCompare(String(a.date))||num(b.createdAt)-num(a.createdAt)).slice(0,200);
   const sum=list.reduce((a,x)=>a+saleAmt(x),0);
-  $('saleList').innerHTML=list.length?table('<th>Date</th><th>Customer</th><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Total</th><th>Mode</th><th>By</th><th></th>',list.map(x=>`<tr><td>${nice(x.date)}</td><td class="txt">${esc(x.cust||'Walk-in customer')}${x.mobile?'<br><span class="mute">'+esc(x.mobile)+'</span>':''}</td><td class="txt">${esc(x.item)}${x.note?'<br><span class="mute">'+esc(x.note)+'</span>':''}</td><td class="n">${num(x.qty)}</td><td class="n">${rs(num(x.rate))}</td><td class="n">${rs(saleAmt(x))}</td><td>${esc(x.mode||'')}</td><td>${esc(x.by||'')}</td><td>${delBtn('sales/'+x.id)}</td></tr>`).join('')+`<tr><td colspan="5"><strong>Total of this list</strong></td><td class="n"><strong>${rs(sum)}</strong></td><td colspan="3"></td></tr>`):empty('No sales found.'); }
+  $('saleList').innerHTML=list.length?table('<th>Date</th><th>Customer</th><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Total</th><th>Mode</th><th>By</th><th></th>',list.map(x=>`<tr><td>${nice(x.date)}</td><td class="txt">${esc(x.cust||'Walk-in customer')}${x.mobile?'<br><span class="mute">'+esc(x.mobile)+'</span>':''}</td><td class="txt">${esc(x.item)}${x.note?'<br><span class="mute">'+esc(x.note)+'</span>':''}</td><td class="n">${num(x.qty)}</td><td class="n">${rs(num(x.rate))}</td><td class="n">${rs(saleAmt(x))}</td><td>${esc(x.mode||'')}</td><td>${esc(x.by||'')}</td><td>${delBtn((x.fromStock?'stock/':'sales/')+x.id)}</td></tr>`).join('')+`<tr><td colspan="5"><strong>Total of this list</strong></td><td class="n"><strong>${rs(sum)}</strong></td><td colspan="3"></td></tr>`):empty('No sales found.'); }
 function saleCalc(){ $('sa-total').value=Math.round(num($('sa-qty').value)*num($('sa-rate').value)); }
-$('sa-qty').addEventListener('input',saleCalc); $('sa-rate').addEventListener('input',saleCalc);
+$('sa-item').addEventListener('input',()=>{ $('sa-rate').dataset.auto=''; if(!saleItem()) $('sa-rate').readOnly=false; saleFetch(); }); $('sa-qty').addEventListener('input',saleCalc); $('sa-rate').addEventListener('input',saleCalc);
 $('sf-date').addEventListener('input',renderSales); $('sf-q').addEventListener('input',renderSales);
 $('saleForm').onsubmit=async ev=>{ ev.preventDefault(); if(!role) return toast('Log in first.');
   const o={date:$('sa-date').value,cust:$('sa-cust').value.trim().replace(/\s+/g,' '),mobile:$('sa-mobile').value.trim(),item:$('sa-item').value.trim().replace(/\s+/g,' '),qty:num($('sa-qty').value),rate:num($('sa-rate').value),mode:$('sa-mode').value,note:$('sa-note').value.trim(),createdAt:Date.now(),by:admin?'Admin':'Manager',...stampNew()};
   if(!isDate(o.date)) return fail('sa-date','Choose the date.'); if(!o.item) return fail('sa-item','Enter the item or service.');
   if(!(o.qty>0)) return fail('sa-qty','Quantity must be at least 1.'); if(!(o.rate>0)) return fail('sa-rate','Enter the rate.');
   o.amount=Math.round(o.qty*o.rate); if(o.mobile&&!/^\+92-\d{3}-\d{7}$/.test(o.mobile)) return fail('sa-mobile','Mobile must look like +92-300-0000000.');
+  const si=saleItem();
+  if(si){ const v=sellingRate(itemKey(si.name)); if(!admin){ if(v===null) return toast('Selling rate is not set. Ask the admin.'); o.rate=v; o.amount=Math.round(o.qty*o.rate); }
+    const so={type:'sell',date:o.date,item:si.name,qty:o.qty,rate:o.rate,party:o.cust||'Walk-in customer',partyMobile:o.mobile,note:o.note,mode:o.mode,walkin:true,discount:0,createdAt:o.createdAt,by:o.by,...stampNew()};
+    const sh=ledger([...stock,{...so,id:'new'}]).short; if(sh&&sh.key===itemKey(si.name)) return fail('sa-qty','Not enough stock of '+sh.name+' on '+nice(sh.date)+'. In hand then: '+Math.max(0,sh.have)+'.');
+    if(await write(()=>db.collection('stock').doc().set(so),'Sale saved, stock reduced',true)){ $('saleForm').reset(); $('sa-date').value=o.date; $('sa-mode').value=o.mode; $('sa-total').value='0'; $('sa-info').textContent=''; $('sa-rate').readOnly=false; $('sa-item').focus(); } return; }
   if(await write(()=>db.collection('sales').doc().set(o),'Sale saved',true)){ $('saleForm').reset(); $('sa-date').value=o.date; $('sa-mode').value=o.mode; $('sa-total').value='0'; $('sa-item').focus(); } };
 function loanTotals(t){ let out=0,inn=0; for(const l of loans){ if(l.date===t){ if(l.dir==='given') out+=num(l.amount); else inn+=num(l.amount); } for(const r of (l.repayments||[])) if(r.date===t){ if(l.dir==='given') inn+=num(r.amount); else out+=num(r.amount); } } return {out,inn}; }
 function renderLoans(){ if(!role) return; const t=today(), open=loans.filter(l=>loanBal(l)>0), sum=d=>open.filter(l=>l.dir===d).reduce((a,l)=>a+loanBal(l),0), over=open.filter(l=>l.due&&l.due<t).length, lt=loanTotals(t);
