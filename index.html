@@ -132,7 +132,7 @@ input[readonly]{background:var(--line);cursor:default}
 </div>
 <div class="wrap" id="app" hidden>
 <nav id="nav"><a href="#today" id="navToday">Today<span class="rbadge" id="todayBadge"></span></a><a href="#records">Records</a><a href="#expenses">Expenses</a><a href="#stock">Stock</a><a href="#loans" id="navLoans" hidden>Loans</a><a href="#refunds">Refunds<span class="rbadge" id="refBadge"></span></a><a href="#reports">Reports</a><a href="#manager" id="navMgr" hidden>Manager profile</a><a href="#shop" id="navShop" hidden>Shop profile</a></nav>
-<nav id="subnav" hidden><a href="#entry">New entry</a><a href="#tasks" id="navTasks">Tasks<span class="rbadge" id="taskBadge"></span></a></nav>
+<nav id="subnav" hidden><a href="#entry">New entry</a><a href="#sales">Daily sale</a><a href="#tasks" id="navTasks">Tasks<span class="rbadge" id="taskBadge"></span></a></nav>
 <div id="status" class="note" role="status">Opening your records…</div>
 <a href="#today" id="remindBar" hidden></a>
 <main>
@@ -289,6 +289,26 @@ input[readonly]{background:var(--line);cursor:default}
   <div class="panel"><h2>Buy and sell list</h2><div id="stockList"></div></div>
 </section>
 
+<section id="v-sales" hidden>
+  <div class="panel"><h2>Daily sale / walk-in customer</h2>
+  <form class="grid" id="saleForm" autocomplete="off">
+    <label>Date<input type="date" id="sa-date" required></label>
+    <label>Customer (leave blank for walk-in)<input id="sa-cust" autocapitalize="words" placeholder="Walk-in customer"></label>
+    <label>Mobile (optional)<input id="sa-mobile" type="tel" placeholder="+92-300-0000000"></label>
+    <label>Item / service<input id="sa-item" list="dl-saleitems" autocapitalize="words" required placeholder="e.g. Photocopy, Printout, Form"><datalist id="dl-saleitems"></datalist></label>
+    <label>Quantity<input type="number" min="1" step="1" id="sa-qty" value="1" required></label>
+    <label>Rate (Rs)<input type="number" min="0" step="1" id="sa-rate" required></label>
+    <label>Total (Rs)<input id="sa-total" readonly value="0"></label>
+    <label>Payment receiving mode<select id="sa-mode"><option>Cash</option><option>Easypaisa</option><option>Jazz Cash</option><option>ABL</option></select></label>
+    <label class="wide">Note<input id="sa-note"></label>
+    <div class="row wide"><button id="saleSave">Save sale</button></div>
+  </form></div>
+  <div class="panel"><h2>Sales summary</h2><div class="stats" id="saleStats"></div></div>
+  <div class="panel"><h2>Sales list</h2>
+    <div class="filters"><label>Date<input type="date" id="sf-date"></label><label>Search<input id="sf-q" placeholder="Item, customer or mobile"></label></div>
+    <p class="mute">Leave the date empty to see all dates (newest 200).</p>
+    <div id="saleList"></div></div>
+</section>
 <section id="v-loans" hidden>
   <div class="panel"><h2>Loan given / received</h2>
   <form class="grid" id="loanForm" autocomplete="off">
@@ -853,10 +873,10 @@ async function write(fn, ok, adding){
 }
 
 /* views */
-function show(){ if(location.hash==='#loans'&&role&&!$('l-date').value) $('l-date').value=today();
-  const want=location.hash.slice(1), v = ['today','entry','records','expenses','stock','tasks','refunds','reports','manager','shop','loans'].includes(want)&&((want!=='manager'&&want!=='shop')||admin) ? want : 'today';
+function show(){ if(location.hash==='#loans'&&role&&!$('l-date').value) $('l-date').value=today(); if(location.hash==='#sales'&&role&&!$('sa-date').value){ $('sa-date').value=today(); $('sf-date').value=today(); }
+  const want=location.hash.slice(1), v = ['today','entry','records','expenses','stock','tasks','refunds','reports','manager','shop','loans','sales'].includes(want)&&((want!=='manager'&&want!=='shop')||admin) ? want : 'today';
   document.querySelectorAll('main>section').forEach(s=>s.hidden = s.id!=='v-'+v);
-  const inToday=['today','entry','tasks'].includes(v); $('subnav').hidden=!inToday||!role;
+  const inToday=['today','entry','tasks','sales'].includes(v); $('subnav').hidden=!inToday||!role;
   document.querySelectorAll('#nav a').forEach(a=>(a.hash==='#'+v||(a.id==='navToday'&&inToday)) ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   document.querySelectorAll('#subnav a').forEach(a=>a.hash==='#'+v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   if(v==='manager') loadProfile();
@@ -886,7 +906,7 @@ function entryTable(list){
   list.map(e=>`<tr data-r="${esc(e.receipt)}" class="${{Pending:'pend',Completed:'done',Refund:'refundrow'}[e.status]||''}"><td><span class="hd">${nice(e.date)}<br><span class="mute">${esc(e.receipt)}${e.by?' · '+esc(e.by):''}</span><span class="hdx"><br>${esc(e.name)}${payState(e)==='none'||payState(e)==='part'?' 💰':''}</span></span><span class="more">${srcLine(e)}${waiting(e)}${objOpen(e)?'<br><span class="pill refund">⚠ Objection open</span>':''}${dateIssue(e)?'<br><span class="pill refund" title="'+esc(dateIssue(e))+'">⚠ Check challan date</span>':''}${(()=>{ const d=dupsOf(e); return d.length?`<br><span class="pill pending" title="Same client, service and board">⚠ Duplicate: ${esc(d.map(x=>x.receipt).join(", "))}</span>`:''; })()}</span></td><td class="txt">${esc(e.name)}<br><span class="mute">${esc(e.mobile)}</span>${e.cnic?`<br><span class="mute">CNIC: ${esc(e.cnic)}</span>`:''}${e.email?`<br><span class="mute">${esc(e.email)}</span>`:''}${e.rcvName||e.rcvCnic||e.rcvMobile?`<br><span class="mute">Received by: ${esc([e.rcvName,e.rcvCnic,e.rcvMobile].filter(Boolean).join(' · '))}</span>`:''}${[['Challan',e.challan],['PSID',e.psid],['Payment date',nice(e.payDate)],['Trx ID',e.payTrx],['Paid through',e.payThrough]].filter(x=>x[1]).map(x=>`<br><span class="mute">${x[0]}: ${esc(x[1])}</span>`).join('')}${e.courierName||e.courierId?`<br><span class="mute">Courier: ${esc([e.courierName,e.courierId].filter(Boolean).join(' · '))}</span>`:''}${e.refName||e.refContact?`<br><span class="mute">Ref: ${esc([e.refName,e.refContact].filter(Boolean).join(' · '))}</span>`:''}</td><td class="txt">${esc(svcNames(e))}<br><span class="mute">${svcList(e).map(x=>esc([x.authority,x.classLevel&&'Class '+clsText(x.classLevel)].filter(Boolean).join(' · '))).join('<br>')}${e.details?'<br>'+esc(e.details):''}${e.docDate||e.docId?'<br>Document received '+(e.docDate?nice(e.docDate):'')+' '+esc([e.docCourier,e.docId].filter(Boolean).join(' · ')):''}</span></td><td class="n">${rs(num(e.total))}${billLines(e).map(([l,v])=>`<br><span class="mute">${esc(l)}: ${rs(v)}</span>`).join('')}</td><td class="n">${rs(paid(e))}</td><td class="n ${due(e)>0?'bad':'good'}">${due(e)<0?'Advance '+rs(-due(e)):rs(due(e))}</td><td>${e.status==='Pending'&&(payState(e)==='none'||payState(e)==='part')?`<span class="pill pending">💰 Payment ${payState(e)==='none'?'Not Received':'Pending'}</span><br><span class="mute">${rs(due(e))} due · work pending</span>`:`<span class="pill ${esc(String(e.status).toLowerCase())}">${{Pending:'⏳ ',Completed:'✅ ',Submitted:'📤 ',Delivered:'✔ ',Paid:'💵 '}[e.status]||''}${esc(e.status)}</span>${e.status==='Paid'&&e.paidOn?'<br><span class="mute">Paid on '+nice(e.paidOn)+'</span>':''}${payPill(e)}`}${quick(e)}</td><td><div class="row"><button class="alt small" data-edit="${esc(e.id)}">${admin?'Open':'View'}</button><button class="alt small" data-bill="${esc(e.id)}">Bill</button><button class="alt small" data-sell="${esc(e.id)}">Sell item</button>${delBtn('entries/'+e.id)}</div></td></tr>`).join(''));
 }
 
-function monthlyAvg(){ const ds=[...entries.map(e=>e.date),...expenses.map(x=>x.date),...stock.map(r=>r.date)].filter(isDate).sort(); if(!ds.length) return empty('No data yet.');
+function monthlyAvg(){ const ds=[...entries.map(e=>e.date),...expenses.map(x=>x.date),...stock.map(r=>r.date),...sales.map(x=>x.date)].filter(isDate).sort(); if(!ds.length) return empty('No data yet.');
   const cur=today().slice(0,7); let [y,m]=ds[0].slice(0,7).split('-').map(Number); const rows=[];
   while(true){ const key=y+'-'+String(m).padStart(2,'0'); if(key>cur) break; const t=totals(key+'-01',key+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')); rows.push({key,label:new Date(y,m-1,1).toLocaleString('en',{month:'short',year:'numeric'}),profit:t.profit,spent:t.spent,net:t.net}); m++; if(m>12){ m=1; y++; } }
   const full=rows.filter(r=>r.key<cur), base=full.length?full:rows, avg=k=>Math.round(base.reduce((a,r)=>a+r[k],0)/base.length);
@@ -896,10 +916,11 @@ function monthlyAvg(){ const ds=[...entries.map(e=>e.date),...expenses.map(x=>x.
 function totals(from,to){
   const inR = d => (!from||d>=from)&&(!to||d<=to);
   const E = entries.filter(e=>inR(e.date)), X = expenses.filter(x=>inR(x.date));
-  const received = entries.reduce((a,e)=>a+(e.payments||[]).filter(p=>inR(p.date)).reduce((b,p)=>b+num(p.amount),0),0);
+  const dsale = sales.filter(x=>inR(x.date)).reduce((a,x)=>a+num(x.amount),0);
+  const received = dsale+entries.reduce((a,e)=>a+(e.payments||[]).filter(p=>inR(p.date)).reduce((b,p)=>b+num(p.amount),0),0);
   const refundedAmt = entries.reduce((a,e)=>a+refunds(e).filter(x=>inR(x.date)).reduce((b,x)=>b+num(x.amount),0),0);
   const billed = E.reduce((a,e)=>a+netTotal(e),0), fee = E.reduce((a,e)=>a+num(e.fee),0), S = stock.filter(r=>inR(r.date)), bought = S.filter(r=>r.type!=='sell').reduce((a,r)=>a+stockAmt(r),0), sold = S.filter(r=>r.type==='sell').reduce((a,r)=>a+stockAmt(r),0), spent = X.filter(x=>x.category!=='Official fee').reduce((a,x)=>a+num(x.amount),0)+bought;
-  return {E,X,received,refunded:refundedAmt,billed,fee,profit:billed-fee,bought,sold,spent,net:billed-fee+sold-spent,out:E.reduce((a,e)=>a+due(e),0)};
+  return {E,X,received,refunded:refundedAmt,billed,fee,profit:billed-fee,dsale,bought,sold,spent,net:billed-fee+sold+dsale-spent,out:E.reduce((a,e)=>a+due(e),0)};
 }
 
 const stockAmt=r=>num(r.qty)*num(r.rate)-num(r.discount);
@@ -947,6 +968,26 @@ function stockInfo(){ const sell=$('s-type').value==='sell', it=ledger(stock).it
   $('s-info').textContent=!$('s-item').value.trim()?'':it?`In hand: ${it.qty}${admin&&it.qty>0?' · average cost '+rs(it.value/it.qty):''}${sell&&!admin&&!autoRate?' · selling rate not set, ask the admin':''}`:sell?'This item has not been bought yet.':'New item.'; { const ex=num($('s-paid').value)-num($('s-total').value); if(!sell&&ex>0) $('s-info').textContent+=' · Extra '+rs(ex)+' will clear older unpaid purchases (oldest first, same seller first). Anything left stays as advance with the seller.'; } }
 var loans=[];
 const loanPaid=l=>(l.repayments||[]).reduce((a,r)=>a+num(r.amount),0), loanBal=l=>Math.max(0,num(l.amount)-loanPaid(l));
+/* daily sales: walk-in customers and small counter sales, no client entry */
+var sales=[];
+const saleAmt=x=>num(x.amount);
+function saleTotal(from,to){ return sales.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)).reduce((a,x)=>a+saleAmt(x),0); }
+function renderSales(){ if(!role) return; const t=today(), day=sales.filter(x=>x.date===t), tot=day.reduce((a,x)=>a+saleAmt(x),0), by=m=>day.filter(x=>x.mode===m).reduce((a,x)=>a+saleAmt(x),0);
+  $('saleStats').innerHTML=stat('Sales today',tot,'good')+stat('Number of sales today',day.length)+['Cash','Easypaisa','Jazz Cash','ABL'].map(m=>stat(m+' today',by(m))).join('');
+  $('dl-saleitems').innerHTML=[...new Set(sales.map(x=>x.item))].slice(0,200).map(v=>`<option value="${esc(v)}">`).join('');
+  const fd=$('sf-date').value, q=$('sf-q').value.trim().toLowerCase(), dq=q.replace(/\D/g,'');
+  const list=sales.filter(x=>(!fd||x.date===fd)&&(!q||[x.item,x.cust,x.note].join(' ').toLowerCase().includes(q)||(dq.length>=4&&String(x.mobile||'').replace(/\D/g,'').includes(dq)))).sort((a,b)=>String(b.date).localeCompare(String(a.date))||num(b.createdAt)-num(a.createdAt)).slice(0,200);
+  const sum=list.reduce((a,x)=>a+saleAmt(x),0);
+  $('saleList').innerHTML=list.length?table('<th>Date</th><th>Customer</th><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Total</th><th>Mode</th><th>By</th><th></th>',list.map(x=>`<tr><td>${nice(x.date)}</td><td class="txt">${esc(x.cust||'Walk-in customer')}${x.mobile?'<br><span class="mute">'+esc(x.mobile)+'</span>':''}</td><td class="txt">${esc(x.item)}${x.note?'<br><span class="mute">'+esc(x.note)+'</span>':''}</td><td class="n">${num(x.qty)}</td><td class="n">${rs(num(x.rate))}</td><td class="n">${rs(saleAmt(x))}</td><td>${esc(x.mode||'')}</td><td>${esc(x.by||'')}</td><td>${delBtn('sales/'+x.id)}</td></tr>`).join('')+`<tr><td colspan="5"><strong>Total of this list</strong></td><td class="n"><strong>${rs(sum)}</strong></td><td colspan="3"></td></tr>`):empty('No sales found.'); }
+function saleCalc(){ $('sa-total').value=Math.round(num($('sa-qty').value)*num($('sa-rate').value)); }
+$('sa-qty').addEventListener('input',saleCalc); $('sa-rate').addEventListener('input',saleCalc);
+$('sf-date').addEventListener('input',renderSales); $('sf-q').addEventListener('input',renderSales);
+$('saleForm').onsubmit=async ev=>{ ev.preventDefault(); if(!role) return toast('Log in first.');
+  const o={date:$('sa-date').value,cust:$('sa-cust').value.trim().replace(/\s+/g,' '),mobile:$('sa-mobile').value.trim(),item:$('sa-item').value.trim().replace(/\s+/g,' '),qty:num($('sa-qty').value),rate:num($('sa-rate').value),mode:$('sa-mode').value,note:$('sa-note').value.trim(),createdAt:Date.now(),by:admin?'Admin':'Manager',...stampNew()};
+  if(!isDate(o.date)) return fail('sa-date','Choose the date.'); if(!o.item) return fail('sa-item','Enter the item or service.');
+  if(!(o.qty>0)) return fail('sa-qty','Quantity must be at least 1.'); if(!(o.rate>0)) return fail('sa-rate','Enter the rate.');
+  o.amount=Math.round(o.qty*o.rate); if(o.mobile&&!/^\+92-\d{3}-\d{7}$/.test(o.mobile)) return fail('sa-mobile','Mobile must look like +92-300-0000000.');
+  if(await write(()=>db.collection('sales').doc().set(o),'Sale saved',true)){ $('saleForm').reset(); $('sa-date').value=o.date; $('sa-mode').value=o.mode; $('sa-total').value='0'; $('sa-item').focus(); } };
 function loanTotals(t){ let out=0,inn=0; for(const l of loans){ if(l.date===t){ if(l.dir==='given') out+=num(l.amount); else inn+=num(l.amount); } for(const r of (l.repayments||[])) if(r.date===t){ if(l.dir==='given') inn+=num(r.amount); else out+=num(r.amount); } } return {out,inn}; }
 function renderLoans(){ if(!role) return; const t=today(), open=loans.filter(l=>loanBal(l)>0), sum=d=>open.filter(l=>l.dir===d).reduce((a,l)=>a+loanBal(l),0), over=open.filter(l=>l.due&&l.due<t).length, lt=loanTotals(t);
   $('loanStats').innerHTML=stat('Still to get back (loans given)',sum('given'),'warn')+stat('Still to pay back (loans received)',sum('received'),'bad')+stat('Paid out today',lt.out)+stat('Received today',lt.inn)+(over?'<div class="stat"><span>Overdue loans</span><b class="bad">'+over+'</b></div>':'');
@@ -1025,7 +1066,7 @@ $('stockForm').onsubmit=async ev=>{ ev.preventDefault();
 function render(){
   const t=today(), d=totals(t,t), allDue=entries.reduce((a,e)=>a+due(e),0);
   $('todayTitle').textContent='Today, '+nice(t);
-  $('todayStats').innerHTML = ready() ? stat('Received today',d.received)+(d.refunded?stat('Refunded today',d.refunded,'bad'):'')+stat('Service profit',d.profit)+stat('Stock sold',d.sold)+stat('Expenses (with stock bought)',d.spent,'bad')+stat('Net profit',d.net,d.net<0?'bad':'good')+stat('Total balance due (all clients)',allDue,'warn')+(admin?(()=>{ const lt=loanTotals(t); return (lt.out||lt.inn)?stat('Loan paid out today',lt.out)+stat('Loan received today',lt.inn):''; })():'') : '';
+  $('todayStats').innerHTML = ready() ? stat('Received today',d.received)+(d.refunded?stat('Refunded today',d.refunded,'bad'):'')+stat('Service profit',d.profit)+stat('Stock sold',d.sold)+stat('Daily sales',d.dsale)+stat('Expenses (with stock bought)',d.spent,'bad')+stat('Net profit',d.net,d.net<0?'bad':'good')+stat('Total balance due (all clients)',allDue,'warn')+(admin?(()=>{ const lt=loanTotals(t); return (lt.out||lt.inn)?stat('Loan paid out today',lt.out)+stat('Loan received today',lt.inn):''; })():'') : '';
   $('todayList').innerHTML = d.E.length?entryTable(d.E):empty('No entries today. Use “Add client entry” to record the first one.');
   const byDue=(x,y)=>late(y)-late(x)||String(x.date).localeCompare(String(y.date));
   const pend=entries.filter(e=>e.status!=='Delivered'&&e.status!=='Paid'&&e.status!=='Completed'&&e.status!=='Refund').sort(byDue), wait=entries.filter(e=>e.status==='Completed').sort(byDue);
@@ -1046,7 +1087,7 @@ function render(){
   $('expList').innerHTML = spends.length?table('<th>Date</th><th>Type</th><th>Fee Trx ID</th><th>Courier</th><th>Remarks</th><th class="n">Amount</th><th></th>',spends.map(x=>`<tr><td>${nice(x.date)}${srcLine(x)}</td><td>${esc(x.category)}${x.other?': '+esc(x.other):''}</td><td>${esc(x.trx)}</td><td>${esc(x.courier)}</td><td class="txt">${esc(x.note)}</td><td class="n">${rs(num(x.amount))}</td><td>${x.fromStock?'<a href="#stock">In Stock tab</a>':admin?`<div class="row"><button class="alt small" data-xedit="${esc(x.id)}">Edit</button>${delBtn('expenses/'+x.id)}</div>`:esc(x.by)}</td></tr>`).join('')):empty('Saved expenses will appear here.');
 
   const r=totals($('r-from').value,$('r-to').value);
-  $('repStats').innerHTML = ready() ? stat('Billed to clients',r.billed)+stat('Official fees',r.fee)+stat('Service profit',r.profit)+stat('Stock sold',r.sold)+stat('Expenses (with stock bought)',r.spent,'bad')+stat('Net profit',r.net,r.net<0?'bad':'good')+stat('Cash received',r.received)+(r.refunded?stat('Refunded to clients',r.refunded,'bad'):'')+stat('Balance due on these entries',r.out,'warn') : '';
+  $('repStats').innerHTML = ready() ? stat('Billed to clients',r.billed)+stat('Official fees',r.fee)+stat('Service profit',r.profit)+stat('Stock sold',r.sold)+stat('Daily sales',r.dsale)+stat('Expenses (with stock bought)',r.spent,'bad')+stat('Net profit',r.net,r.net<0?'bad':'good')+stat('Cash received',r.received)+(r.refunded?stat('Refunded to clients',r.refunded,'bad'):'')+stat('Balance due on these entries',r.out,'warn') : '';
   $('repBill').innerHTML = r.E.length?table('<th>Item</th><th class="n">Billed</th>',BILL.map(([k,l])=>`<tr><td>${l}</td><td class="n">${rs(r.E.reduce((a,e)=>a+num(billOf(e)[k]),0))}</td></tr>`).join('')+`<tr><td>Discount given</td><td class="n">${rs(-r.E.reduce((a,e)=>a+num(e.discount),0))}</td></tr>`):empty('No entries in these dates.');
   const by={}; r.E.forEach(e=>{const g=by[svcNames(e)]??={c:0,b:0,p:0};g.c++;g.b+=netTotal(e);g.p+=netTotal(e)-num(e.fee);});
   $('repService').innerHTML = r.E.length?table('<th>Service</th><th class="n">Clients</th><th class="n">Billed</th><th class="n">Profit</th>',Object.entries(by).map(([k,g])=>`<tr><td>${esc(k)}</td><td class="n">${g.c}</td><td class="n">${rs(g.b)}</td><td class="n">${rs(g.p)}</td></tr>`).join('')):empty('No entries in these dates.');
@@ -1056,7 +1097,7 @@ function render(){
   $('refnames').innerHTML=[...new Set(entries.map(e=>e.refName).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
   $('names').innerHTML=[...new Set(entries.map(e=>e.name).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
   if(!editE) $('e-receipt').value=nextReceipt();
-  renderStock(); renderRefunds(); renderTasks(); renderLoans(); payments(); showHistory();
+  renderStock(); renderRefunds(); renderTasks(); renderLoans(); renderSales(); payments(); showHistory();
 }
 
 /* entry form */
@@ -1547,7 +1588,7 @@ function remindBackup(){ if(!$('lastBackup')) return;
   const old=!lastBackup||days(lastBackup,today())>=7;
   note(admin&&old&&(entries.length||expenses.length||stock.length)?'Backup due. Open Reports and choose “Download full backup”.':''); }
 $('backupBtn').onclick=async()=>{ if(!admin||!ready()) return;
-  try{ await dl.save({filename:'al-makkah-backup-'+today()+'.json',data:JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs,tasks,loans})});
+  try{ await dl.save({filename:'al-makkah-backup-'+today()+'.json',data:JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs,tasks,loans,sales})});
     await db.doc('config/backup').set({date:today()}); lastBackup=today(); remindBackup(); toast('Backup downloaded. Check your Downloads folder.'); }
   catch{ toast('Backup did not work. Try again.'); } };
 /* automatic folder backup */
@@ -1556,7 +1597,7 @@ let folder=null, folderState='', lastSig='', lastAt='', askedOnce=false, autoBus
 const folderDb=()=>new Promise((ok,no)=>{ const q=indexedDB.open('al-makkah-folder',1); q.onupgradeneeded=()=>q.result.createObjectStore('h'); q.onsuccess=()=>ok(q.result); q.onerror=()=>no(q.error); });
 async function folderGet(){ try{ const d=await folderDb(); return await new Promise((ok,no)=>{ const r=d.transaction('h').objectStore('h').get('dir'); r.onsuccess=()=>ok(r.result||null); r.onerror=()=>no(r.error); }); }catch{ return null; } }
 async function folderPut(h){ const d=await folderDb(); return new Promise((ok,no)=>{ const t=d.transaction('h','readwrite'); h?t.objectStore('h').put(h,'dir'):t.objectStore('h').delete('dir'); t.oncomplete=ok; t.onerror=()=>no(t.error); }); }
-function backupJson(){ return JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs,tasks,loans}); }
+function backupJson(){ return JSON.stringify({app:'al-makkah',version:1,date:today(),lastReceipt:highest(),entries,expenses,stock,refunds:refundReqs,tasks,loans,sales}); }
 function autoStatus(){ const el=$('autoInfo'); if(!el) return;
   $('autoChoose').hidden=!FOLDER_OK; $('autoNow').hidden=!folder; $('autoOff').hidden=!folder;
   $('autoChoose').textContent=folder?'Change folder':'Choose backup folder';
@@ -1596,6 +1637,7 @@ $('restoreFile').onchange=async()=>{ pending=null; $('restoreBtn').hidden=true; 
   try{ const d=JSON.parse(await f.text());
     if(d.app!=='al-makkah'||!Array.isArray(d.entries)||!Array.isArray(d.expenses)||!d.entries.every(x=>valid(x,true))||!d.expenses.every(x=>valid(x,false))) throw 0;
     d.tasks=Array.isArray(d.tasks)?d.tasks.filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)):[];
+    d.sales=Array.isArray(d.sales)?d.sales.filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)&&Number.isFinite(x.amount)):[];
     d.loans=Array.isArray(d.loans)?d.loans.filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)):[];
     d.stock=d.stock??[]; d.refunds=Array.isArray(d.refunds)?d.refunds.filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)):[];
     if(!Array.isArray(d.stock)||!d.stock.every(x=>plain(x)&&typeof x.id==='string'&&/^[\w-]{1,100}$/.test(x.id)&&isDate(x.date)&&['buy','sell'].includes(x.type)&&typeof x.item==='string'&&Number.isFinite(x.qty)&&Number.isFinite(x.rate))) throw 0;
@@ -1605,7 +1647,7 @@ $('restoreFile').onchange=async()=>{ pending=null; $('restoreBtn').hidden=true; 
     $('restoreInfo').textContent=`Backup of ${isDate(d.date)?nice(d.date):'unknown date'}: ${d.entries.length} client entries, ${d.expenses.length} expenses, ${d.stock.length} stock records. Matching records will be replaced by the backup copy. Other records stay.`+(d.skipped.length?` LEFT OUT: ${d.skipped.length} backup entries, because their receipt number already belongs to a different client (backup name, then who has it now): `+d.skipped.slice(0,10).map(x=>x.r+' '+(x.n||'')+' / '+(x.l||'')).join('; ')+(d.skipped.length>10?'; and '+(d.skipped.length-10)+' more.':'.'):''); }
   catch{ $('restoreInfo').textContent='This file is not a valid Al-Makkah backup.'; } };
 $('restoreBtn').onclick=async()=>{ if(!admin||!pending) return; const d=pending;
-  const rows=['entries','expenses','stock','refunds','tasks','loans'].flatMap(c=>(d[c]||[]).map(({id,...o})=>[c+'/'+id,o]));
+  const rows=['entries','expenses','stock','refunds','tasks','loans','sales'].flatMap(c=>(d[c]||[]).map(({id,...o})=>[c+'/'+id,o]));
   if(await write(()=>db.bulk(rows),'Records restored'+(d.skipped&&d.skipped.length?'. Left out '+d.skipped.length+' with a clashing receipt number.':''))){ await keepNumber(num(d.lastReceipt)); pending=null; $('restoreBtn').hidden=true; $('restoreFile').value=''; $('restoreInfo').textContent=''; } };
 
 /* storage on this computer */
@@ -1731,7 +1773,7 @@ suggest('s-party',()=>{ const sell=$('s-type').value==='sell', seen=new Set(), o
   return out; });
 /* names: first letter of every word is capital while typing */
 const capName=v=>v.replace(/(^|[\s\-.\/(])([a-z\u00e0-\u024f])/g,(m,p,c)=>p+c.toUpperCase());
-for(const id of ['e-name','e-refName','e-rcvName','e-courierNameOther','e-authName','s-party','s-item','x-other','m-name','m-father','l-party','l-father','l-guar']){ const el=$(id); if(!el) continue;
+for(const id of ['e-name','e-refName','e-rcvName','e-courierNameOther','e-authName','s-party','s-item','x-other','m-name','m-father','l-party','l-father','l-guar','sa-cust','sa-item']){ const el=$(id); if(!el) continue;
   el.setAttribute('autocapitalize','words'); const fix=()=>{ const v=el.value, n=capName(v); if(n!==v){ const p=el.selectionStart; el.value=n; try{ el.setSelectionRange(p,p); }catch(_){} } };
   for(const ev of ['input','change','blur','keyup','compositionend']) el.addEventListener(ev,fix); }
 for(const id of ['e-payTrx','e-courierId','e-docId','x-trx','rf-trx']){ const el=$(id); if(!el) continue; el.setAttribute('autocapitalize','characters');
@@ -1822,7 +1864,7 @@ async function enterApp(restore){ if(SB.role!=='admin'&&SB.role!=='manager'){ sb
   addEventListener('focus',()=>{ if(role) sbLoad().catch(()=>{}); });
   applyRole(); lock(); render(); showLock();
   db.doc('config/backup').onSnapshot(x=>{ lastBackup=x.exists?String(x.data().date):''; if(!isDate(lastBackup)) lastBackup=''; remindBackup(); });
-  watch('entries',v=>entries=v); watch('expenses',v=>expenses=v); watch('stock',v=>stock=v); watch('refunds',v=>refundReqs=v); watch('tasks',v=>tasks=v); watch('loans',v=>loans=v);
+  watch('entries',v=>entries=v); watch('expenses',v=>expenses=v); watch('stock',v=>stock=v); watch('refunds',v=>refundReqs=v); watch('tasks',v=>tasks=v); watch('loans',v=>loans=v); watch('sales',v=>sales=v);
   try{ const rt=sessionStorage.getItem('am-rt'); if(rt){ SB.ref=rt; await sbAuth('refresh_token',{refresh_token:rt}); await enterApp(true); } }
   catch(e){ if(e&&(e.status===400||e.status===401||e.status===403)){ try{ sessionStorage.removeItem('am-rt'); }catch{} } }
 })();
